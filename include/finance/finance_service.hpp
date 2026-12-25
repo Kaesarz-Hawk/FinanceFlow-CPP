@@ -11,7 +11,7 @@ namespace finance {
 class FinanceService {
 public:
     explicit FinanceService(std::string username,
-                            std::filesystem::path directory = std::filesystem::current_path());
+                            std::filesystem::path directory = {});
 
     void add_transaction(Transaction transaction);
     bool edit_transaction(const std::string& id, const Transaction& transaction);
@@ -19,8 +19,8 @@ public:
     const std::vector<Transaction>& transactions() const;
     std::vector<Transaction> filtered_transactions(const std::string& type) const;
     ReportStats balance_info() const;
-    void set_budget(const std::string& category, double limit);
-    std::vector<Budget> budget_status() const;
+    void set_budget(const std::string& category, std::int64_t limit_minor);
+    std::vector<Budget> budget_status(const std::string& month = {}) const;
     std::vector<std::string> available_years() const;
     ReportStats report_for_period(const std::string& year, int month,
                                   std::vector<Transaction>& period) const;

@@ -1,6 +1,7 @@
 #include "finance/main_window.hpp"
 #include "finance/chart_widget.hpp"
 #include "finance/theme.hpp"
+#include "finance/money.hpp"
 
 #include <cstdio>
 #include <sstream>
@@ -59,23 +60,24 @@ DashboardTab::DashboardTab(int x, int y, int w, int h, FinanceService& service)
 void DashboardTab::refresh() {
     const ReportStats stats = service_.balance_info();
     char text[64];
-    std::snprintf(text, sizeof(text), "$%.2f", stats.income);
+    std::snprintf(text, sizeof(text), "$%s", format_money(stats.income_minor).c_str());
     income_->copy_label(text);
-    std::snprintf(text, sizeof(text), "$%.2f", stats.expense);
+    std::snprintf(text, sizeof(text), "$%s", format_money(stats.expense_minor).c_str());
     expense_->copy_label(text);
-    std::snprintf(text, sizeof(text), "$%.2f", stats.savings);
+    std::snprintf(text, sizeof(text), "$%s", format_money(stats.savings_minor).c_str());
     balance_->copy_label(text);
-    chart_->values(stats.income, stats.expense);
+    chart_->values(static_cast<double>(stats.income_minor),
+                   static_cast<double>(stats.expense_minor));
     std::ostringstream suggestions;
-    if (stats.savings < 0.0) {
+    if (stats.savings_minor < 0) {
         suggestions << "Warning: You are spending more than you earn.\n";
-    } else if (stats.income > 0.0 && stats.savings < stats.income * 0.2) {
+    } else if (stats.income_minor > 0 && stats.savings_minor < stats.income_minor / 5) {
         suggestions << "Tip: Try to save at least 20% of your income.\n";
     } else {
         suggestions << "Great job! Your savings rate is healthy.\n";
     }
     for (const auto& budget : service_.budget_status()) {
-        if (budget.spent > budget.limit) {
+        if (budget.spent_minor > budget.limit_minor) {
             suggestions << "! Over budget in " << budget.category << '\n';
         }
     }

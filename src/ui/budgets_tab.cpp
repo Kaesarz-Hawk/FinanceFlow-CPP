@@ -1,5 +1,8 @@
 #include "finance/main_window.hpp"
 #include "finance/theme.hpp"
+#include "finance/money.hpp"
+#include "finance/validation.hpp"
+#include "finance/dates.hpp"
 
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Float_Input.H>
@@ -22,12 +25,15 @@ BudgetTab::BudgetTab(int x, int y, int w, int h, FinanceService& service,
     limit_->align(FL_ALIGN_TOP_LEFT);
     theme::style_input(category_);
     theme::style_input(limit_);
+    period_ = new Fl_Choice(590, 75, 170, 30, "Month");
+    period_->align(FL_ALIGN_TOP_LEFT);
     auto* set = new Fl_Button(430, 75, 120, 30, "Set Limit");
     theme::style_button(set, theme::primary());
     set->callback([](Fl_Widget*, void* data) {
         auto* self = static_cast<BudgetTab*>(data);
         try {
-            self->service_.set_budget(self->category_->value(), std::stod(self->limit_->value()));
+            self->service_.set_budget(self->category_->value(),
+                                      parse_money(self->limit_->value()));
             self->category_->value("");
             self->limit_->value("");
             self->refresh();
@@ -35,6 +41,9 @@ BudgetTab::BudgetTab(int x, int y, int w, int h, FinanceService& service,
         } catch (const std::exception& error) {
             fl_alert("%s", error.what());
         }
+    }, this);
+    period_->callback([](Fl_Widget*, void* data) {
+        static_cast<BudgetTab*>(data)->refresh();
     }, this);
     browser_ = new Fl_Hold_Browser(20, 150, 760, 380);
     browser_->box(FL_FLAT_BOX);
@@ -46,13 +55,33 @@ BudgetTab::BudgetTab(int x, int y, int w, int h, FinanceService& service,
 }
 
 void BudgetTab::refresh() {
+    const std::string selected = period_->text() == nullptr ? current_month() : period_->text();
+    period_->clear();
+    for (const auto& year : service_.available_years()) {
+        for (int month = 12; month > 0; --month) {
+            const std::string value = year + "-" + (month < 10 ? "0" : "") +
+                                      std::to_string(month);
+            period_->add(value.c_str());
+        }
+    }
+    int selected_index = 0;
+    for (int index = 0; index < period_->size(); ++index) {
+        if (selected == period_->text(index)) {
+            selected_index = index;
+            break;
+        }
+    }
+    if (period_->size() > 0) {
+        period_->value(selected_index);
+    }
     browser_->clear();
-    for (const auto& budget : service_.budget_status()) {
-        char line[256];
-        std::snprintf(line, sizeof(line), "%-15s | Limit: $%-8.2f | Spent: $%-8.2f | Left: $%.2f",
-                      budget.category.c_str(), budget.limit, budget.spent,
-                      budget.limit - budget.spent);
-        browser_->add(line);
+    const std::string month = period_->text() == nullptr ? current_month() : period_->text();
+    for (const auto& budget : service_.budget_status(month)) {
+        const std::string line = budget.category + " | Limit: $" +
+            format_money(budget.limit_minor) + " | Spent: $" +
+            format_money(budget.spent_minor) + " | Left: $" +
+            format_money(budget.limit_minor - budget.spent_minor);
+        browser_->add(escape_browser_text(line).c_str());
     }
 }
 

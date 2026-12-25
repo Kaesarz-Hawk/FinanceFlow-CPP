@@ -1,5 +1,6 @@
 #include "finance/main_window.hpp"
 #include "finance/theme.hpp"
+#include "finance/paths.hpp"
 
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Box.H>
@@ -11,7 +12,7 @@ namespace finance {
 namespace {
 
 std::filesystem::path user_file() {
-    return std::filesystem::current_path() / "users.txt";
+    return user_data_directory() / "users.txt";
 }
 
 }

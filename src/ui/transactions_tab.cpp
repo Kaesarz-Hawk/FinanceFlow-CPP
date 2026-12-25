@@ -1,38 +1,29 @@
 #include "finance/main_window.hpp"
 #include "finance/theme.hpp"
+#include "finance/dates.hpp"
+#include "finance/money.hpp"
+#include "finance/validation.hpp"
 
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Float_Input.H>
 #include <FL/fl_ask.H>
 #include <FL/fl_file_chooser.H>
 
-#include <cstdio>
-#include <ctime>
-#include <filesystem>
 #include <algorithm>
+#include <sstream>
 #include <stdexcept>
 
 namespace finance {
 namespace {
 
-std::string today() {
-    const std::time_t now = std::time(nullptr);
-    const std::tm* local = std::localtime(&now);
-    char buffer[11]{};
-    if (local != nullptr) {
-        std::strftime(buffer, sizeof(buffer), "%Y-%m-%d", local);
-    }
-    return buffer;
-}
-
 Transaction read_form(Fl_Choice* type, Fl_Input* amount, Fl_Input* category,
                       Fl_Input* note, Fl_Input* date) {
     Transaction result;
     result.type = parse_transaction_type(type->text() == nullptr ? "Expense" : type->text());
-    result.amount = std::stod(amount->value());
-    result.category = category->value();
-    result.note = note->value();
-    result.date = date->value();
+    result.amount_minor = parse_money(amount->value());
+    result.category = trim(category->value());
+    result.note = trim(note->value());
+    result.date = trim(date->value());
     return result;
 }
 
@@ -68,7 +59,7 @@ AddTransactionTab::AddTransactionTab(int x, int y, int w, int h, FinanceService&
     theme::style_input(category_);
     theme::style_input(note_);
     theme::style_input(date_);
-    date_->value(today().c_str());
+    date_->value(current_date().c_str());
     auto* save = new Fl_Button(250, 430, 300, 40, "Save Record");
     theme::style_button(save, theme::primary());
     save->callback([](Fl_Widget*, void* data) {
@@ -79,7 +70,7 @@ AddTransactionTab::AddTransactionTab(int x, int y, int w, int h, FinanceService&
             self->amount_->value("");
             self->category_->value("");
             self->note_->value("");
-            self->date_->value(today().c_str());
+            self->date_->value(current_date().c_str());
             self->changed_();
             fl_message("%s", "Transaction saved.");
         } catch (const std::exception& error) {
@@ -141,7 +132,11 @@ TransactionHistoryTab::TransactionHistoryTab(int x, int y, int w, int h,
         if (found == records.end()) {
             return;
         }
-        const char* amount = fl_input("Amount", std::to_string(found->amount).c_str());
+        const int type = fl_choice("Transaction type", "Income", "Expense", nullptr);
+        if (type < 0) {
+            return;
+        }
+        const char* amount = fl_input("Amount", format_money(found->amount_minor).c_str());
         if (amount == nullptr) {
             return;
         }
@@ -153,11 +148,17 @@ TransactionHistoryTab::TransactionHistoryTab(int x, int y, int w, int h,
         if (note == nullptr) {
             return;
         }
+        const char* date = fl_input("Date (YYYY-MM-DD)", found->date.c_str());
+        if (date == nullptr) {
+            return;
+        }
         Transaction edited = *found;
         try {
-            edited.amount = std::stod(amount);
+            edited.type = type == 0 ? TransactionType::income : TransactionType::expense;
+            edited.amount_minor = parse_money(amount);
             edited.category = category;
             edited.note = note;
+            edited.date = date;
             self->service_.edit_transaction(edited.id, edited);
             self->refresh();
             self->changed_();
@@ -190,10 +191,11 @@ void TransactionHistoryTab::refresh() {
     for (const auto& tx : service_.filtered_transactions(filter_->text() == nullptr
                                                                ? "All"
                                                                : filter_->text())) {
-        char buffer[256];
-        std::snprintf(buffer, sizeof(buffer), "%-12s | $%-10.2f | %-15s | %s",
-                      tx.date.c_str(), tx.amount, tx.category.c_str(), tx.note.c_str());
-        browser_->add(buffer);
+        std::ostringstream line;
+        line << tx.date << " | " << transaction_type_name(tx.type) << " | $"
+             << format_money(tx.amount_minor) << " | " << tx.category << " | " << tx.note;
+        const std::string display = escape_browser_text(line.str());
+        browser_->add(display.c_str());
         ids_.push_back(tx.id);
     }
 }

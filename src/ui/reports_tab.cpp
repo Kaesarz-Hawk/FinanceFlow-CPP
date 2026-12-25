@@ -1,5 +1,7 @@
 #include "finance/main_window.hpp"
 #include "finance/theme.hpp"
+#include "finance/money.hpp"
+#include "finance/validation.hpp"
 
 #include <FL/Fl_Button.H>
 
@@ -62,15 +64,15 @@ void ReportsTab::refresh() {
     const ReportStats stats = service_.report_for_period(
         year_->text(), month_->value(), period);
     char totals[256];
-    std::snprintf(totals, sizeof(totals), "Income: $%.2f    Expense: $%.2f    Savings: $%.2f",
-                  stats.income, stats.expense, stats.savings);
+    std::snprintf(totals, sizeof(totals), "Income: $%s    Expense: $%s    Savings: $%s",
+                  format_money(stats.income_minor).c_str(),
+                  format_money(stats.expense_minor).c_str(),
+                  format_money(stats.savings_minor).c_str());
     totals_->copy_label(totals);
     for (const auto& tx : period) {
-        char line[256];
-        std::snprintf(line, sizeof(line), "%s | %-8s | $%-8.2f | %s",
-                      tx.date.c_str(), transaction_type_name(tx.type).c_str(),
-                      tx.amount, tx.category.c_str());
-        browser_->add(line);
+        const std::string line = tx.date + " | " + transaction_type_name(tx.type) +
+                                 " | $" + format_money(tx.amount_minor) + " | " + tx.category;
+        browser_->add(escape_browser_text(line).c_str());
     }
     if (period.empty()) {
         browser_->add("No records found.");

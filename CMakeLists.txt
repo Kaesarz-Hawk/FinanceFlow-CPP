@@ -9,7 +9,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(FLTK REQUIRED)
 
 add_library(finance_core
+    src/core/dates.cpp
     src/core/finance_service.cpp
+    src/core/money.cpp
+    src/core/validation.cpp
+    src/data/paths.cpp
     src/data/user_repository.cpp
 )
 target_include_directories(finance_core PUBLIC include)

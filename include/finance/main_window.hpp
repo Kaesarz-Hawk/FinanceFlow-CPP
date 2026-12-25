@@ -84,6 +84,7 @@ private:
     std::function<void()> changed_;
     Fl_Input* category_ = nullptr;
     Fl_Input* limit_ = nullptr;
+    Fl_Choice* period_ = nullptr;
     Fl_Hold_Browser* browser_ = nullptr;
 };
 
