@@ -26,7 +26,6 @@ TEST_CASE("user repository registers and authenticates a user") {
 TEST_CASE("finance service persists transactions") {
     const auto directory = std::filesystem::temp_directory_path() / "finance-flow-service-test";
     std::filesystem::create_directories(directory);
-    std::filesystem::remove(directory / "finance_db_test-user.txt");
     {
         finance::UserRepository users(directory);
         REQUIRE(users.register_user("test-user", "test-password"));
@@ -34,12 +33,27 @@ TEST_CASE("finance service persists transactions") {
         finance::Transaction transaction;
         transaction.type = finance::TransactionType::income;
         transaction.amount_minor = 4550;
-        transaction.category = "Salary";
-        transaction.note = "Test";
+        transaction.category = "Salary|Bonus";
+        transaction.note = std::string(400, '@') + "|note";
         transaction.date = "2026-01-01";
         service.add_transaction(transaction);
         CHECK(service.transactions().size() == 1);
         CHECK(service.balance_info().income_minor == 4550);
+        std::vector<finance::Transaction> period;
+        const auto report = service.report_for_period("2026", 1, period);
+        CHECK(report.income_minor == 4550);
+        CHECK(report.expense_minor == 0);
+        CHECK(report.savings_minor == 4550);
+        auto invalid_edit = transaction;
+        invalid_edit.amount_minor = -1;
+        CHECK_THROWS(service.edit_transaction(service.transactions()[0].id, invalid_edit));
+    }
+    {
+        finance::FinanceService reloaded("test-user", directory);
+        REQUIRE(reloaded.transactions().size() == 1);
+        CHECK(reloaded.transactions()[0].amount_minor == 4550);
+        CHECK(reloaded.transactions()[0].category == "Salary|Bonus");
+        CHECK(reloaded.transactions()[0].note.size() == 405);
     }
     std::filesystem::remove_all(directory);
 }
