@@ -13,7 +13,7 @@ finance_export_*
 *-wal
 *-shm
 *.tmp.*
-data/
+/data/
 
 # Build output and compiled artifacts
 build/
