@@ -2,6 +2,7 @@
 #include "finance/theme.hpp"
 #include "finance/paths.hpp"
 #include "finance/legacy_importer.hpp"
+#include "finance/validation.hpp"
 
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Box.H>
@@ -9,6 +10,7 @@
 #include <FL/fl_ask.H>
 
 #include <filesystem>
+#include <exception>
 
 namespace finance {
 namespace {
@@ -129,7 +131,7 @@ void LoginWindow::register_user() {
         fl_alert("%s", "Username cannot be empty.");
         return;
     }
-    if (password.size() < 8) {
+    if (utf8_character_count(password) < 8) {
         fl_alert("%s", "New passwords must contain at least 8 characters.");
         return;
     }

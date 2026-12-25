@@ -126,7 +126,7 @@ TEST_CASE("CSV export quotes cells and protects spreadsheet formulas") {
     std::filesystem::remove_all(directory);
 }
 
-TEST_CASE("encoded usernames use separate text database paths") {
+TEST_CASE("similar usernames use separate database accounts") {
     const auto directory = std::filesystem::temp_directory_path() / "finance-flow-isolation-test";
     std::filesystem::create_directories(directory);
     {
@@ -156,6 +156,7 @@ TEST_CASE("legacy importer hashes short passwords and is idempotent") {
         users << "legacy-user|pw\n";
         std::ofstream transactions(source / "finance_db_legacy-user.txt");
         transactions << "id-1|Income|1.23457e+06|Salary|legacy note|2024-02-29\n";
+        transactions << "id-2|Expense|9.999|Food|rounded|2024-01-01\n";
         transactions << "bad|Expense|n/a|Food|broken|2024-01-01\n";
         std::ofstream budgets(source / "budget_db_legacy-user.txt");
         budgets << "Food|500.00\n";
@@ -163,15 +164,16 @@ TEST_CASE("legacy importer hashes short passwords and is idempotent") {
     finance::LegacyImporter importer(database);
     const auto report = importer.import_account(source, "legacy-user");
     REQUIRE(report.imported);
-    CHECK(report.transactions_imported == 1);
+    CHECK(report.transactions_imported == 2);
     CHECK(report.malformed_lines == 1);
     CHECK(report.scientific_amounts_seen);
     {
         finance::UserRepository users(database);
         CHECK(users.authenticate("legacy-user", "pw"));
         finance::FinanceService service("legacy-user", database);
-        REQUIRE(service.transactions().size() == 1);
+        REQUIRE(service.transactions().size() == 2);
         CHECK(service.transactions()[0].amount_minor == 123457000);
+        CHECK(service.transactions()[1].amount_minor == 1000);
     }
     CHECK_FALSE(importer.import_account(source, "legacy-user").imported);
     std::filesystem::remove_all(root);

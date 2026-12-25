@@ -33,4 +33,14 @@ std::string escape_browser_text(const std::string& value) {
     return result;
 }
 
+std::size_t utf8_character_count(const std::string& value) {
+    std::size_t count = 0;
+    for (unsigned char ch : value) {
+        if ((ch & 0xc0) != 0x80) {
+            ++count;
+        }
+    }
+    return count;
+}
+
 }  // namespace finance

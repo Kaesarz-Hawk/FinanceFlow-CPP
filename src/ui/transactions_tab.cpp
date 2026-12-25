@@ -184,9 +184,13 @@ TransactionHistoryTab::TransactionHistoryTab(int x, int y, int w, int h, Finance
             }
             if (fl_choice("%s", "No", "Yes", nullptr,
                           "Are you sure you want to delete this record?") == 1) {
-                self->service_.delete_transaction(self->ids_[static_cast<std::size_t>(row)]);
-                self->refresh();
-                self->changed_();
+                try {
+                    self->service_.delete_transaction(self->ids_[static_cast<std::size_t>(row)]);
+                    self->refresh();
+                    self->changed_();
+                } catch (const std::exception& error) {
+                    fl_alert("%s", error.what());
+                }
             }
         },
         this);

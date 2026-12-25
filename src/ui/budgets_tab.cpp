@@ -60,10 +60,14 @@ BudgetTab::BudgetTab(int x, int y, int w, int h, FinanceService& service,
                 return;
             }
             if (fl_choice("Delete this budget?", "No", "Yes", nullptr) == 1) {
-                self->service_.delete_budget(
-                    self->displayed_categories_[static_cast<std::size_t>(row)]);
-                self->refresh();
-                self->changed_();
+                try {
+                    self->service_.delete_budget(
+                        self->displayed_categories_[static_cast<std::size_t>(row)]);
+                    self->refresh();
+                    self->changed_();
+                } catch (const std::exception& error) {
+                    fl_alert("%s", error.what());
+                }
             }
         },
         this);

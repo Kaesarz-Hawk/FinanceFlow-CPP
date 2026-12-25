@@ -48,6 +48,10 @@ std::int64_t parse_money(const std::string& input) {
     if (!digit_seen || position != text.size()) {
         throw std::invalid_argument("Enter a valid amount with at most two decimal places.");
     }
+    const std::int64_t max_value = std::numeric_limits<std::int64_t>::max();
+    if (whole == max_value / 100 && fraction > max_value % 100) {
+        throw std::out_of_range("Amount is too large.");
+    }
     const std::int64_t result = whole * 100 + fraction;
     return negative ? -result : result;
 }

@@ -123,8 +123,12 @@ FinanceService::FinanceService(std::string username, std::filesystem::path direc
     : database_(std::move(directory)) {
     Statement user(database_.handle(), "SELECT id FROM users WHERE username=?1;");
     user.text(1, username);
-    if (sqlite3_step(user.get()) != SQLITE_ROW) {
+    const int result = sqlite3_step(user.get());
+    if (result == SQLITE_DONE) {
         throw std::runtime_error("Account was not found in the finance database.");
+    }
+    if (result != SQLITE_ROW) {
+        throw std::runtime_error(sqlite3_errmsg(database_.handle()));
     }
     user_id_ = sqlite3_column_int64(user.get(), 0);
     load();
@@ -134,9 +138,11 @@ void FinanceService::load() {
     transactions_.clear();
     Statement tx(
         database_.handle(),
-        "SELECT id,type,amount_minor,category,note,date FROM transactions WHERE user_id=?1;");
+        "SELECT id,type,amount_minor,category,note,date FROM transactions WHERE user_id=?1 "
+        "ORDER BY rowid;");
     tx.integer(1, user_id_);
-    while (sqlite3_step(tx.get()) == SQLITE_ROW) {
+    int result = SQLITE_ROW;
+    while ((result = sqlite3_step(tx.get())) == SQLITE_ROW) {
         Transaction item;
         item.id = column_text(tx.get(), 0);
         item.type = parse_transaction_type(column_text(tx.get(), 1));
@@ -146,13 +152,20 @@ void FinanceService::load() {
         item.date = column_text(tx.get(), 5);
         transactions_.push_back(std::move(item));
     }
+    if (result != SQLITE_DONE) {
+        throw std::runtime_error(sqlite3_errmsg(database_.handle()));
+    }
     budgets_.clear();
     Statement budget(database_.handle(),
                      "SELECT category,limit_minor FROM budgets WHERE user_id=?1;");
     budget.integer(1, user_id_);
-    while (sqlite3_step(budget.get()) == SQLITE_ROW) {
+    result = SQLITE_ROW;
+    while ((result = sqlite3_step(budget.get())) == SQLITE_ROW) {
         budgets_.push_back(
             {column_text(budget.get(), 0), sqlite3_column_int64(budget.get(), 1), 0});
+    }
+    if (result != SQLITE_DONE) {
+        throw std::runtime_error(sqlite3_errmsg(database_.handle()));
     }
 }
 
@@ -162,7 +175,12 @@ void FinanceService::add_transaction(Transaction transaction) {
         transaction.id = make_id();
     }
     transactions_.push_back(std::move(transaction));
-    save_transactions();
+    try {
+        save_transactions();
+    } catch (...) {
+        transactions_.pop_back();
+        throw;
+    }
 }
 
 bool FinanceService::edit_transaction(const std::string& id, const Transaction& value) {
@@ -174,19 +192,31 @@ bool FinanceService::edit_transaction(const std::string& id, const Transaction& 
     Transaction replacement = value;
     validate_transaction(replacement);
     replacement.id = id;
+    const Transaction previous = *found;
     *found = std::move(replacement);
-    save_transactions();
+    try {
+        save_transactions();
+    } catch (...) {
+        *found = previous;
+        throw;
+    }
     return true;
 }
 
 bool FinanceService::delete_transaction(const std::string& id) {
+    const auto previous = transactions_;
     const auto end = std::remove_if(transactions_.begin(), transactions_.end(),
                                     [&](const Transaction& tx) { return tx.id == id; });
     if (end == transactions_.end()) {
         return false;
     }
     transactions_.erase(end, transactions_.end());
-    save_transactions();
+    try {
+        save_transactions();
+    } catch (...) {
+        transactions_ = previous;
+        throw;
+    }
     return true;
 }
 
@@ -222,16 +252,23 @@ void FinanceService::set_budget(const std::string& category, std::int64_t limit_
     const auto found = std::find_if(budgets_.begin(), budgets_.end(), [&](const Budget& item) {
         return category_key(item.category) == category_key(clean);
     });
+    const auto previous = budgets_;
     if (found == budgets_.end()) {
         budgets_.push_back({clean, limit_minor, 0});
     } else {
         found->limit_minor = limit_minor;
     }
-    save_budgets();
+    try {
+        save_budgets();
+    } catch (...) {
+        budgets_ = previous;
+        throw;
+    }
 }
 
 bool FinanceService::delete_budget(const std::string& category) {
     const std::string key = category_key(category);
+    const auto previous = budgets_;
     const auto end = std::remove_if(budgets_.begin(), budgets_.end(), [&](const Budget& item) {
         return category_key(item.category) == key;
     });
@@ -239,7 +276,12 @@ bool FinanceService::delete_budget(const std::string& category) {
         return false;
     }
     budgets_.erase(end, budgets_.end());
-    save_budgets();
+    try {
+        save_budgets();
+    } catch (...) {
+        budgets_ = previous;
+        throw;
+    }
     return true;
 }
 
