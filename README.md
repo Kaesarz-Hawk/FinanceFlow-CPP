@@ -1,53 +1,81 @@
-# 📊 Personal Finance Manager
+# FinanceFlow
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Language-C%2B%2B%2017-blue?style=for-the-badge&logo=c%2B%2B" />
-  <img src="https://img.shields.io/badge/GUI-FLTK-orange?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Platform-Cross--Platform-brightgreen?style=for-the-badge" />
-</p>
+### A simple desktop app for tracking income, expenses, and budgets.
 
----
+[![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?style=flat-square&logo=cplusplus)](https://isocpp.org/)
+[![FLTK](https://img.shields.io/badge/GUI-FLTK-4B6EAF?style=flat-square)](https://www.fltk.org/)
+[![Windows and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-2ea44f?style=flat-square)](#quick-start)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/Kaesarz-Hawk/FinanceFlow-CPP?style=flat-square)](https://github.com/Kaesarz-Hawk/FinanceFlow-CPP/stargazers)
 
-## ⚡ Overview
-A lightweight desktop application built to track income, manage expenses, and maintain budgets efficiently.  
-Built purely in modern C++ with FLTK, focusing on performance, simplicity, and a clean dark-themed interface.
+FinanceFlow is a lightweight C++17 desktop finance tracker with a dark FLTK interface. Record transactions, set category budgets, review monthly totals, and export your ledger to CSV—all from a local desktop app.
 
----
+> **Privacy and security:** FinanceFlow stores account passwords and financial records as plain text in local files. It does not encrypt them. Use sample data only; do not enter real passwords or sensitive financial information.
 
-## 📁 System Architecture
-```text
-Source Code (C++)
-├── 🔐 Authentication System ──────> Secure multi-account login + local data persistence
-├── 📊 Dashboard ──────────────────> Real-time budget monitoring and alerts
-├── 📉 Visualization Engine ───────> Custom-built pie charts using low-level rendering
-└── 📝 Ledger System ──────────────> Full CRUD operations for transactions
-⚡ Key Features
-🔐 User Authentication
+## Features
 
-Multi-account secure login and registration system with local data storage.
+- **Transaction ledger:** Add, edit, delete, and filter income and expense records.
+- **Budget tracking:** Set category limits and see spending against each limit.
+- **Dashboard:** Review income, expenses, balance, and a cash-flow chart.
+- **Monthly reports:** Filter records by year and month and compare income, expenses, and savings.
+- **CSV export:** Export transactions for use in a spreadsheet.
+- **Local-first storage:** No account service, cloud sync, or network connection is required.
+- **Rule-based tips:** The dashboard shows simple savings and over-budget prompts; these are not AI-generated or financial advice.
 
-📝 Transaction Ledger
+## Quick start
 
-Add, edit, filter, and delete income/expense records with real-time updates.
+### Windows (MSYS2 UCRT64)
 
-🎯 Budget Tracking
+Install the UCRT64 C++ compiler and FLTK package from the MSYS2 UCRT64 terminal:
 
-Set monthly category-based limits with instant overspending alerts.
+```bash
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-fltk
+```
 
-📉 Data Visualization
+From the repository root, build and run the app:
 
-Custom-built cash flow pie chart using low-level drawing primitives (no external chart libraries).
+```bash
+mkdir -p build data
+g++ -std=c++17 "FinnaceManager Aplication/main/FinaceManager.cpp" -o build/FinanceManager.exe $(fltk-config --cxxflags --ldflags)
+cd data
+../build/FinanceManager.exe
+```
 
-📅 Reports & Export
+### Linux (Debian/Ubuntu)
 
-Filter financial history by month or year and export clean CSV reports instantly.
+Install the compiler and FLTK development files:
 
-🎨 Modern Interface
+```bash
+sudo apt-get update
+sudo apt-get install g++ libfltk1.3-dev
+```
 
-Fast, responsive dark-themed GUI optimized for low resource usage and smooth performance.
+Build and run from the repository root:
 
-🚀 Performance Metrics
-Metric	Score	Description
-System Speed      [██████████████████████████████] 100% (Lightweight FLTK Core)
-Data Security     [██████████████████████████░░░░] 90%  (Isolated Local DB)
-UI Responsiveness [████████████████████████████░░] 95%  (Native Drawing Engine)
+```bash
+mkdir -p build data
+g++ -std=c++17 "FinnaceManager Aplication/main/FinaceManager.cpp" -o build/FinanceManager $(fltk-config --cxxflags --ldflags)
+cd data
+../build/FinanceManager
+```
+
+The app opens a login window. Register a local account, sign in, then use the **New Transaction**, **Transactions**, **Budgeting**, and **Monthly Reports** tabs. Export a CSV from the Transactions tab.
+
+## Data files
+
+The app reads and writes files in its **current working directory**:
+
+- `users.txt` — local account names and plain-text passwords
+- `finance_db_<user>.txt` — transactions
+- `budget_db_<user>.txt` — category budgets
+- `finance_export_<user>.csv` — exported transactions
+
+The build commands above run the app from an ignored `data/` directory so generated records stay out of the source tree. Keep backups in a private location and never commit real account or finance data.
+
+## Contributing
+
+Issues and pull requests are welcome. For a change, open an issue if it affects app behavior, create a focused branch, build the application with the steps above, and describe the change and how you verified it in your pull request. Please use sample data when testing.
+
+## License
+
+Distributed under the [MIT License](LICENSE).
