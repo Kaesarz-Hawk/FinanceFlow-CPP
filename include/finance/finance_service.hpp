@@ -10,9 +10,8 @@
 namespace finance {
 
 class FinanceService {
-public:
-    explicit FinanceService(std::string username,
-                            std::filesystem::path directory = {});
+   public:
+    explicit FinanceService(std::string username, std::filesystem::path directory = {});
 
     void add_transaction(Transaction transaction);
     bool edit_transaction(const std::string& id, const Transaction& transaction);
@@ -28,7 +27,7 @@ public:
                                   std::vector<Transaction>& period) const;
     void export_csv(const std::filesystem::path& path) const;
 
-private:
+   private:
     Database database_;
     std::int64_t user_id_ = 0;
     std::vector<Transaction> transactions_;
@@ -41,4 +40,4 @@ private:
 std::string transaction_type_name(TransactionType type);
 TransactionType parse_transaction_type(const std::string& type);
 
-}
+}  // namespace finance

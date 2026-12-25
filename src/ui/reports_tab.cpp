@@ -17,18 +17,16 @@ ReportsTab::ReportsTab(int x, int y, int w, int h, FinanceService& service)
     year_ = new Fl_Choice(40, 65, 100, 30);
     month_ = new Fl_Choice(160, 65, 120, 30);
     month_->add("All");
-    const char* months[] = {"01 - Jan", "02 - Feb", "03 - Mar", "04 - Apr",
-                            "05 - May", "06 - Jun", "07 - Jul", "08 - Aug",
-                            "09 - Sep", "10 - Oct", "11 - Nov", "12 - Dec"};
+    const char* months[] = {"01 - Jan", "02 - Feb", "03 - Mar", "04 - Apr", "05 - May", "06 - Jun",
+                            "07 - Jul", "08 - Aug", "09 - Sep", "10 - Oct", "11 - Nov", "12 - Dec"};
     for (const char* month : months) {
         month_->add(month);
     }
     month_->value(0);
     auto* analyze = new Fl_Button(300, 65, 120, 30, "Analyze");
     theme::style_button(analyze, theme::primary());
-    analyze->callback([](Fl_Widget*, void* data) {
-        static_cast<ReportsTab*>(data)->refresh();
-    }, this);
+    analyze->callback([](Fl_Widget*, void* data) { static_cast<ReportsTab*>(data)->refresh(); },
+                      this);
     totals_ = new Fl_Box(20, 120, 760, 60, "");
     totals_->labelcolor(theme::text());
     browser_ = new Fl_Hold_Browser(20, 200, 760, 330);
@@ -61,8 +59,7 @@ void ReportsTab::refresh() {
         return;
     }
     std::vector<Transaction> period;
-    const ReportStats stats = service_.report_for_period(
-        year_->text(), month_->value(), period);
+    const ReportStats stats = service_.report_for_period(year_->text(), month_->value(), period);
     char totals[256];
     std::snprintf(totals, sizeof(totals), "Income: $%s    Expense: $%s    Savings: $%s",
                   format_money(stats.income_minor).c_str(),
@@ -70,8 +67,8 @@ void ReportsTab::refresh() {
                   format_money(stats.savings_minor).c_str());
     totals_->copy_label(totals);
     for (const auto& tx : period) {
-        const std::string line = tx.date + " | " + transaction_type_name(tx.type) +
-                                 " | $" + format_money(tx.amount_minor) + " | " + tx.category;
+        const std::string line = tx.date + " | " + transaction_type_name(tx.type) + " | $" +
+                                 format_money(tx.amount_minor) + " | " + tx.category;
         browser_->add(escape_browser_text(line).c_str());
     }
     if (period.empty()) {
@@ -79,4 +76,4 @@ void ReportsTab::refresh() {
     }
 }
 
-}
+}  // namespace finance

@@ -16,8 +16,8 @@
 namespace finance {
 namespace {
 
-Transaction read_form(Fl_Choice* type, Fl_Input* amount, Fl_Input* category,
-                      Fl_Input* note, Fl_Input* date) {
+Transaction read_form(Fl_Choice* type, Fl_Input* amount, Fl_Input* category, Fl_Input* note,
+                      Fl_Input* date) {
     Transaction result;
     result.type = parse_transaction_type(type->text() == nullptr ? "Expense" : type->text());
     result.amount_minor = parse_money(amount->value());
@@ -27,12 +27,11 @@ Transaction read_form(Fl_Choice* type, Fl_Input* amount, Fl_Input* category,
     return result;
 }
 
-}
+}  // namespace
 
 AddTransactionTab::AddTransactionTab(int x, int y, int w, int h, FinanceService& service,
                                      std::function<void()> changed)
-    : Fl_Group(x, y, w, h, "New Transaction"), service_(service),
-      changed_(std::move(changed)) {
+    : Fl_Group(x, y, w, h, "New Transaction"), service_(service), changed_(std::move(changed)) {
     color(theme::background());
     begin();
     auto* card = new Fl_Group(200, 60, 400, 450);
@@ -62,34 +61,34 @@ AddTransactionTab::AddTransactionTab(int x, int y, int w, int h, FinanceService&
     date_->value(current_date().c_str());
     save_ = new Fl_Button(250, 430, 300, 40, "Save Record");
     theme::style_button(save_, theme::primary());
-    save_->callback([](Fl_Widget*, void* data) {
-        auto* self = static_cast<AddTransactionTab*>(data);
-        try {
-            self->service_.add_transaction(read_form(self->type_, self->amount_,
-                                                     self->category_, self->note_, self->date_));
-            self->amount_->value("");
-            self->category_->value("");
-            self->note_->value("");
-            self->date_->value(current_date().c_str());
-            self->changed_();
-            fl_message("%s", "Transaction saved.");
-        } catch (const std::exception& error) {
-            fl_alert("%s", error.what());
-        }
-    }, this);
+    save_->callback(
+        [](Fl_Widget*, void* data) {
+            auto* self = static_cast<AddTransactionTab*>(data);
+            try {
+                self->service_.add_transaction(read_form(
+                    self->type_, self->amount_, self->category_, self->note_, self->date_));
+                self->amount_->value("");
+                self->category_->value("");
+                self->note_->value("");
+                self->date_->value(current_date().c_str());
+                self->changed_();
+                fl_message("%s", "Transaction saved.");
+            } catch (const std::exception& error) {
+                fl_alert("%s", error.what());
+            }
+        },
+        this);
     amount_->when(FL_WHEN_ENTER_KEY_ALWAYS);
-    amount_->callback([](Fl_Widget*, void* data) {
-        static_cast<AddTransactionTab*>(data)->save_->do_callback();
-    }, this);
+    amount_->callback(
+        [](Fl_Widget*, void* data) { static_cast<AddTransactionTab*>(data)->save_->do_callback(); },
+        this);
     card->end();
     end();
 }
 
-TransactionHistoryTab::TransactionHistoryTab(int x, int y, int w, int h,
-                                             FinanceService& service,
+TransactionHistoryTab::TransactionHistoryTab(int x, int y, int w, int h, FinanceService& service,
                                              std::function<void()> changed)
-    : Fl_Group(x, y, w, h, "Transactions"), service_(service),
-      changed_(std::move(changed)) {
+    : Fl_Group(x, y, w, h, "Transactions"), service_(service), changed_(std::move(changed)) {
     color(theme::background());
     begin();
     filter_ = new Fl_Choice(20, 50, 150, 30);
@@ -97,24 +96,25 @@ TransactionHistoryTab::TransactionHistoryTab(int x, int y, int w, int h,
     filter_->add("Income");
     filter_->add("Expense");
     filter_->value(0);
-    filter_->callback([](Fl_Widget*, void* data) {
-        static_cast<TransactionHistoryTab*>(data)->refresh();
-    }, this);
+    filter_->callback(
+        [](Fl_Widget*, void* data) { static_cast<TransactionHistoryTab*>(data)->refresh(); }, this);
     auto* export_button = new Fl_Button(630, 50, 150, 30, "Export CSV");
     theme::style_button(export_button, theme::success());
-    export_button->callback([](Fl_Widget*, void* data) {
-        auto* self = static_cast<TransactionHistoryTab*>(data);
-        const char* path = fl_file_chooser("Export CSV", "*.csv", "finance_export.csv");
-        if (path == nullptr) {
-            return;
-        }
-        try {
-            self->service_.export_csv(path);
-            fl_message("%s", "CSV exported.");
-        } catch (const std::exception& error) {
-            fl_alert("%s", error.what());
-        }
-    }, this);
+    export_button->callback(
+        [](Fl_Widget*, void* data) {
+            auto* self = static_cast<TransactionHistoryTab*>(data);
+            const char* path = fl_file_chooser("Export CSV", "*.csv", "finance_export.csv");
+            if (path == nullptr) {
+                return;
+            }
+            try {
+                self->service_.export_csv(path);
+                fl_message("%s", "CSV exported.");
+            } catch (const std::exception& error) {
+                fl_alert("%s", error.what());
+            }
+        },
+        this);
     browser_ = new Fl_Hold_Browser(20, 90, 760, 400);
     browser_->box(FL_FLAT_BOX);
     browser_->color(theme::card());
@@ -123,68 +123,73 @@ TransactionHistoryTab::TransactionHistoryTab(int x, int y, int w, int h,
     browser_->textcolor(theme::text());
     auto* edit = new Fl_Button(20, 500, 120, 30, "Edit Selected");
     theme::style_button(edit, fl_rgb_color(243, 156, 18));
-    edit->callback([](Fl_Widget*, void* data) {
-        auto* self = static_cast<TransactionHistoryTab*>(data);
-        const int row = self->browser_->value() - 1;
-        if (row < 0 || static_cast<std::size_t>(row) >= self->ids_.size()) {
-            return;
-        }
-        const auto& records = self->service_.transactions();
-        const auto found = std::find_if(records.begin(), records.end(), [&](const Transaction& tx) {
-            return tx.id == self->ids_[static_cast<std::size_t>(row)];
-        });
-        if (found == records.end()) {
-            return;
-        }
-        const int type = fl_choice("Transaction type", "Income", "Expense", nullptr);
-        if (type < 0) {
-            return;
-        }
-        const char* amount = fl_input("Amount", format_money(found->amount_minor).c_str());
-        if (amount == nullptr) {
-            return;
-        }
-        const char* category = fl_input("Category", found->category.c_str());
-        if (category == nullptr) {
-            return;
-        }
-        const char* note = fl_input("Note", found->note.c_str());
-        if (note == nullptr) {
-            return;
-        }
-        const char* date = fl_input("Date (YYYY-MM-DD)", found->date.c_str());
-        if (date == nullptr) {
-            return;
-        }
-        Transaction edited = *found;
-        try {
-            edited.type = type == 0 ? TransactionType::income : TransactionType::expense;
-            edited.amount_minor = parse_money(amount);
-            edited.category = category;
-            edited.note = note;
-            edited.date = date;
-            self->service_.edit_transaction(edited.id, edited);
-            self->refresh();
-            self->changed_();
-        } catch (const std::exception& error) {
-            fl_alert("%s", error.what());
-        }
-    }, this);
+    edit->callback(
+        [](Fl_Widget*, void* data) {
+            auto* self = static_cast<TransactionHistoryTab*>(data);
+            const int row = self->browser_->value() - 1;
+            if (row < 0 || static_cast<std::size_t>(row) >= self->ids_.size()) {
+                return;
+            }
+            const auto& records = self->service_.transactions();
+            const auto found =
+                std::find_if(records.begin(), records.end(), [&](const Transaction& tx) {
+                    return tx.id == self->ids_[static_cast<std::size_t>(row)];
+                });
+            if (found == records.end()) {
+                return;
+            }
+            const int type = fl_choice("Transaction type", "Income", "Expense", nullptr);
+            if (type < 0) {
+                return;
+            }
+            const char* amount = fl_input("Amount", format_money(found->amount_minor).c_str());
+            if (amount == nullptr) {
+                return;
+            }
+            const char* category = fl_input("Category", found->category.c_str());
+            if (category == nullptr) {
+                return;
+            }
+            const char* note = fl_input("Note", found->note.c_str());
+            if (note == nullptr) {
+                return;
+            }
+            const char* date = fl_input("Date (YYYY-MM-DD)", found->date.c_str());
+            if (date == nullptr) {
+                return;
+            }
+            Transaction edited = *found;
+            try {
+                edited.type = type == 0 ? TransactionType::income : TransactionType::expense;
+                edited.amount_minor = parse_money(amount);
+                edited.category = category;
+                edited.note = note;
+                edited.date = date;
+                self->service_.edit_transaction(edited.id, edited);
+                self->refresh();
+                self->changed_();
+            } catch (const std::exception& error) {
+                fl_alert("%s", error.what());
+            }
+        },
+        this);
     auto* remove = new Fl_Button(150, 500, 120, 30, "Delete Selected");
     theme::style_button(remove, theme::danger());
-    remove->callback([](Fl_Widget*, void* data) {
-        auto* self = static_cast<TransactionHistoryTab*>(data);
-        const int row = self->browser_->value() - 1;
-        if (row < 0 || static_cast<std::size_t>(row) >= self->ids_.size()) {
-            return;
-        }
-        if (fl_choice("%s", "No", "Yes", nullptr,
-                      "Are you sure you want to delete this record?") == 1) {
-            self->service_.delete_transaction(self->ids_[static_cast<std::size_t>(row)]);
-            self->refresh();
-            self->changed_();
-        }
-    }, this);
+    remove->callback(
+        [](Fl_Widget*, void* data) {
+            auto* self = static_cast<TransactionHistoryTab*>(data);
+            const int row = self->browser_->value() - 1;
+            if (row < 0 || static_cast<std::size_t>(row) >= self->ids_.size()) {
+                return;
+            }
+            if (fl_choice("%s", "No", "Yes", nullptr,
+                          "Are you sure you want to delete this record?") == 1) {
+                self->service_.delete_transaction(self->ids_[static_cast<std::size_t>(row)]);
+                self->refresh();
+                self->changed_();
+            }
+        },
+        this);
     end();
     refresh();
 }
@@ -192,9 +197,8 @@ TransactionHistoryTab::TransactionHistoryTab(int x, int y, int w, int h,
 void TransactionHistoryTab::refresh() {
     browser_->clear();
     ids_.clear();
-    for (const auto& tx : service_.filtered_transactions(filter_->text() == nullptr
-                                                               ? "All"
-                                                               : filter_->text())) {
+    for (const auto& tx :
+         service_.filtered_transactions(filter_->text() == nullptr ? "All" : filter_->text())) {
         std::ostringstream line;
         line << tx.date << " | " << transaction_type_name(tx.type) << " | $"
              << format_money(tx.amount_minor) << " | " << tx.category << " | " << tx.note;
@@ -204,4 +208,4 @@ void TransactionHistoryTab::refresh() {
     }
 }
 
-}
+}  // namespace finance

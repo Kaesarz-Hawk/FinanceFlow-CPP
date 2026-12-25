@@ -17,7 +17,7 @@ std::filesystem::path user_file() {
     return user_data_directory();
 }
 
-}
+}  // namespace
 
 LoginWindow::LoginWindow() : Fl_Double_Window(400, 470, "FinanceFlow Login") {
     color(theme::background());
@@ -37,28 +37,24 @@ LoginWindow::LoginWindow() : Fl_Double_Window(400, 470, "FinanceFlow Login") {
     password_input_->align(FL_ALIGN_TOP_LEFT);
     password_input_->type(FL_SECRET_INPUT);
     password_input_->when(FL_WHEN_ENTER_KEY_ALWAYS);
-    password_input_->callback([](Fl_Widget*, void* data) {
-        static_cast<LoginWindow*>(data)->login();
-    }, this);
+    password_input_->callback(
+        [](Fl_Widget*, void* data) { static_cast<LoginWindow*>(data)->login(); }, this);
     confirmation_input_ = new Fl_Input(70, 270, 260, 35, "Confirm password (register)");
     theme::style_input(confirmation_input_);
     confirmation_input_->align(FL_ALIGN_TOP_LEFT);
     confirmation_input_->type(FL_SECRET_INPUT);
     auto* login_button = new Fl_Button(70, 330, 120, 35, "Login");
     theme::style_button(login_button, theme::primary());
-    login_button->callback([](Fl_Widget*, void* data) {
-        static_cast<LoginWindow*>(data)->login();
-    }, this);
+    login_button->callback([](Fl_Widget*, void* data) { static_cast<LoginWindow*>(data)->login(); },
+                           this);
     auto* register_button = new Fl_Button(210, 330, 120, 35, "Register");
     theme::style_button(register_button, theme::success());
-    register_button->callback([](Fl_Widget*, void* data) {
-        static_cast<LoginWindow*>(data)->register_user();
-    }, this);
+    register_button->callback(
+        [](Fl_Widget*, void* data) { static_cast<LoginWindow*>(data)->register_user(); }, this);
     auto* import_button = new Fl_Button(70, 380, 260, 35, "Import Legacy Data");
     theme::style_button(import_button, theme::subtext());
-    import_button->callback([](Fl_Widget*, void* data) {
-        static_cast<LoginWindow*>(data)->import_legacy();
-    }, this);
+    import_button->callback(
+        [](Fl_Widget*, void* data) { static_cast<LoginWindow*>(data)->import_legacy(); }, this);
     card->end();
     end();
 }
@@ -68,8 +64,8 @@ void LoginWindow::import_legacy() {
         fl_alert("%s", "Enter the legacy account name before importing.");
         return;
     }
-    const char* directory = fl_dir_chooser("Choose the folder containing legacy text files",
-                                           nullptr, 0);
+    const char* directory =
+        fl_dir_chooser("Choose the folder containing legacy text files", nullptr, 0);
     if (directory == nullptr) {
         return;
     }
@@ -83,10 +79,11 @@ void LoginWindow::import_legacy() {
             report = importer.import_account(directory, username_input_->value(), true);
         }
         std::string message = report.imported
-            ? "Import completed. Transactions: " + std::to_string(report.transactions_imported) +
-                  ", budgets: " + std::to_string(report.budgets_imported) +
-                  ", skipped lines: " + std::to_string(report.malformed_lines)
-            : "Import was not completed.";
+                                  ? "Import completed. Transactions: " +
+                                        std::to_string(report.transactions_imported) +
+                                        ", budgets: " + std::to_string(report.budgets_imported) +
+                                        ", skipped lines: " + std::to_string(report.malformed_lines)
+                                  : "Import was not completed.";
         for (const auto& warning : report.warnings) {
             message += "\n" + warning;
         }
@@ -96,8 +93,12 @@ void LoginWindow::import_legacy() {
     }
 }
 
-bool LoginWindow::authenticated() const { return authenticated_; }
-const std::string& LoginWindow::username() const { return username_; }
+bool LoginWindow::authenticated() const {
+    return authenticated_;
+}
+const std::string& LoginWindow::username() const {
+    return username_;
+}
 void LoginWindow::reset() {
     authenticated_ = false;
     username_.clear();
@@ -147,4 +148,4 @@ void LoginWindow::register_user() {
     }
 }
 
-}
+}  // namespace finance

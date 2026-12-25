@@ -8,7 +8,7 @@
 namespace finance {
 
 class Database {
-public:
+   public:
     explicit Database(std::filesystem::path path = {});
     ~Database();
     Database(const Database&) = delete;
@@ -16,9 +16,10 @@ public:
     sqlite3* handle() const;
     const std::filesystem::path& path() const;
     void execute(const char* sql) const;
-private:
+
+   private:
     std::filesystem::path path_;
     sqlite3* handle_ = nullptr;
 };
 
-}
+}  // namespace finance

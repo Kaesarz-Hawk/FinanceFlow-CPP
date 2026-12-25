@@ -84,4 +84,4 @@ void DashboardTab::refresh() {
     insights_->value(suggestions.str().c_str());
 }
 
-}
+}  // namespace finance

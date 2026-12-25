@@ -36,6 +36,8 @@ std::string current_date() {
     return buffer;
 }
 
-std::string current_month() { return current_date().substr(0, 7); }
-
+std::string current_month() {
+    return current_date().substr(0, 7);
 }
+
+}  // namespace finance

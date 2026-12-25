@@ -23,12 +23,13 @@ namespace finance {
 class ChartWidget;
 
 class LoginWindow : public Fl_Double_Window {
-public:
+   public:
     LoginWindow();
     bool authenticated() const;
     const std::string& username() const;
     void reset();
-private:
+
+   private:
     Fl_Input* username_input_ = nullptr;
     Fl_Input* password_input_ = nullptr;
     Fl_Input* confirmation_input_ = nullptr;
@@ -40,10 +41,11 @@ private:
 };
 
 class DashboardTab : public Fl_Group {
-public:
+   public:
     DashboardTab(int x, int y, int w, int h, FinanceService& service);
     void refresh();
-private:
+
+   private:
     FinanceService& service_;
     Fl_Box* income_ = nullptr;
     Fl_Box* expense_ = nullptr;
@@ -53,10 +55,11 @@ private:
 };
 
 class AddTransactionTab : public Fl_Group {
-public:
+   public:
     AddTransactionTab(int x, int y, int w, int h, FinanceService& service,
                       std::function<void()> changed);
-private:
+
+   private:
     FinanceService& service_;
     std::function<void()> changed_;
     Fl_Choice* type_ = nullptr;
@@ -68,11 +71,12 @@ private:
 };
 
 class TransactionHistoryTab : public Fl_Group {
-public:
+   public:
     TransactionHistoryTab(int x, int y, int w, int h, FinanceService& service,
                           std::function<void()> changed);
     void refresh();
-private:
+
+   private:
     FinanceService& service_;
     std::function<void()> changed_;
     Fl_Choice* filter_ = nullptr;
@@ -81,11 +85,11 @@ private:
 };
 
 class BudgetTab : public Fl_Group {
-public:
-    BudgetTab(int x, int y, int w, int h, FinanceService& service,
-              std::function<void()> changed);
+   public:
+    BudgetTab(int x, int y, int w, int h, FinanceService& service, std::function<void()> changed);
     void refresh();
-private:
+
+   private:
     FinanceService& service_;
     std::function<void()> changed_;
     Fl_Input* category_ = nullptr;
@@ -96,10 +100,11 @@ private:
 };
 
 class ReportsTab : public Fl_Group {
-public:
+   public:
     ReportsTab(int x, int y, int w, int h, FinanceService& service);
     void refresh();
-private:
+
+   private:
     FinanceService& service_;
     Fl_Choice* year_ = nullptr;
     Fl_Choice* month_ = nullptr;
@@ -108,9 +113,10 @@ private:
 };
 
 class MainWindow : public Fl_Double_Window {
-public:
+   public:
     explicit MainWindow(const std::string& username, std::function<void()> logout);
-private:
+
+   private:
     FinanceService service_;
     DashboardTab* dashboard_ = nullptr;
     TransactionHistoryTab* history_ = nullptr;
@@ -120,4 +126,4 @@ private:
     std::function<void()> logout_;
 };
 
-}
+}  // namespace finance

@@ -39,7 +39,8 @@ std::int64_t parse_money(const std::string& input) {
         for (int place = 10; position < text.size(); place /= 10) {
             const char ch = text[position++];
             if (ch < '0' || ch > '9') {
-                throw std::invalid_argument("Enter a valid amount with at most two decimal places.");
+                throw std::invalid_argument(
+                    "Enter a valid amount with at most two decimal places.");
             }
             fraction += (ch - '0') * place;
         }
@@ -53,11 +54,10 @@ std::int64_t parse_money(const std::string& input) {
 
 std::string format_money(std::int64_t minor_units) {
     const bool negative = minor_units < 0;
-    const std::uint64_t magnitude = negative
-        ? static_cast<std::uint64_t>(-(minor_units + 1)) + 1
-        : static_cast<std::uint64_t>(minor_units);
+    const std::uint64_t magnitude = negative ? static_cast<std::uint64_t>(-(minor_units + 1)) + 1
+                                             : static_cast<std::uint64_t>(minor_units);
     return std::string(negative ? "-" : "") + std::to_string(magnitude / 100) + "." +
            (magnitude % 100 < 10 ? "0" : "") + std::to_string(magnitude % 100);
 }
 
-}
+}  // namespace finance

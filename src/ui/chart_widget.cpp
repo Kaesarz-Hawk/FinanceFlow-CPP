@@ -5,8 +5,7 @@
 
 namespace finance {
 
-ChartWidget::ChartWidget(int x, int y, int width, int height)
-    : Fl_Widget(x, y, width, height) {}
+ChartWidget::ChartWidget(int x, int y, int width, int height) : Fl_Widget(x, y, width, height) {}
 
 void ChartWidget::values(double income, double expense) {
     income_ = income;
@@ -36,4 +35,4 @@ void ChartWidget::draw() {
     fl_pie(center_x - radius / 2, center_y - radius / 2, radius, radius, 0.0, 360.0);
 }
 
-}
+}  // namespace finance

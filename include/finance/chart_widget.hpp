@@ -5,13 +5,14 @@
 namespace finance {
 
 class ChartWidget : public Fl_Widget {
-public:
+   public:
     ChartWidget(int x, int y, int width, int height);
     void values(double income, double expense);
-private:
+
+   private:
     double income_ = 0.0;
     double expense_ = 0.0;
     void draw() override;
 };
 
-}
+}  // namespace finance

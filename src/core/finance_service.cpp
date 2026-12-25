@@ -18,16 +18,21 @@ namespace finance {
 namespace {
 
 class Statement {
-public:
+   public:
     Statement(sqlite3* db, const char* sql) : db_(db) {
         if (sqlite3_prepare_v2(db, sql, -1, &statement_, nullptr) != SQLITE_OK) {
             throw std::runtime_error(sqlite3_errmsg(db));
         }
     }
-    ~Statement() { sqlite3_finalize(statement_); }
-    sqlite3_stmt* get() const { return statement_; }
+    ~Statement() {
+        sqlite3_finalize(statement_);
+    }
+    sqlite3_stmt* get() const {
+        return statement_;
+    }
     void text(int index, const std::string& value) {
-        if (sqlite3_bind_text(statement_, index, value.c_str(), -1, SQLITE_TRANSIENT) != SQLITE_OK) {
+        if (sqlite3_bind_text(statement_, index, value.c_str(), -1, SQLITE_TRANSIENT) !=
+            SQLITE_OK) {
             throw std::runtime_error(sqlite3_errmsg(db_));
         }
     }
@@ -43,7 +48,8 @@ public:
         sqlite3_reset(statement_);
         sqlite3_clear_bindings(statement_);
     }
-private:
+
+   private:
     sqlite3* db_;
     sqlite3_stmt* statement_ = nullptr;
 };
@@ -60,8 +66,8 @@ std::string column_text(sqlite3_stmt* statement, int column) {
 }
 
 std::string csv_cell(std::string value) {
-    if (!value.empty() && (value.front() == '=' || value.front() == '+' ||
-                           value.front() == '-' || value.front() == '@')) {
+    if (!value.empty() && (value.front() == '=' || value.front() == '+' || value.front() == '-' ||
+                           value.front() == '@')) {
         value.insert(value.begin(), '\'');
     }
     if (value.find_first_of(",\"\r\n") == std::string::npos) {
@@ -97,7 +103,7 @@ std::string make_id() {
            std::to_string(++counter);
 }
 
-}
+}  // namespace
 
 std::string transaction_type_name(TransactionType type) {
     return type == TransactionType::income ? "Income" : "Expense";
@@ -126,7 +132,8 @@ FinanceService::FinanceService(std::string username, std::filesystem::path direc
 
 void FinanceService::load() {
     transactions_.clear();
-    Statement tx(database_.handle(),
+    Statement tx(
+        database_.handle(),
         "SELECT id,type,amount_minor,category,note,date FROM transactions WHERE user_id=?1;");
     tx.integer(1, user_id_);
     while (sqlite3_step(tx.get()) == SQLITE_ROW) {
@@ -141,11 +148,11 @@ void FinanceService::load() {
     }
     budgets_.clear();
     Statement budget(database_.handle(),
-        "SELECT category,limit_minor FROM budgets WHERE user_id=?1;");
+                     "SELECT category,limit_minor FROM budgets WHERE user_id=?1;");
     budget.integer(1, user_id_);
     while (sqlite3_step(budget.get()) == SQLITE_ROW) {
-        budgets_.push_back({column_text(budget.get(), 0),
-                            sqlite3_column_int64(budget.get(), 1), 0});
+        budgets_.push_back(
+            {column_text(budget.get(), 0), sqlite3_column_int64(budget.get(), 1), 0});
     }
 }
 
@@ -183,7 +190,9 @@ bool FinanceService::delete_transaction(const std::string& id) {
     return true;
 }
 
-const std::vector<Transaction>& FinanceService::transactions() const { return transactions_; }
+const std::vector<Transaction>& FinanceService::transactions() const {
+    return transactions_;
+}
 
 std::vector<Transaction> FinanceService::filtered_transactions(const std::string& type) const {
     if (type == "All") {
@@ -268,8 +277,8 @@ ReportStats FinanceService::report_for_period(const std::string& year, int month
     period.clear();
     for (const auto& tx : transactions_) {
         if (tx.date.substr(0, 4) != year ||
-            (month != 0 && tx.date.substr(5, 2) !=
-                               (month < 10 ? "0" : "") + std::to_string(month))) {
+            (month != 0 &&
+             tx.date.substr(5, 2) != (month < 10 ? "0" : "") + std::to_string(month))) {
             continue;
         }
         period.push_back(tx);
@@ -303,7 +312,8 @@ void FinanceService::save_transactions() const {
         Statement remove(db, "DELETE FROM transactions WHERE user_id=?1;");
         remove.integer(1, user_id_);
         remove.run();
-        Statement insert(db,
+        Statement insert(
+            db,
             "INSERT INTO transactions(id,user_id,type,amount_minor,category,note,date) "
             "VALUES(?1,?2,?3,?4,?5,?6,?7);");
         for (const auto& tx : transactions_) {
@@ -331,8 +341,8 @@ void FinanceService::save_budgets() const {
         remove.integer(1, user_id_);
         remove.run();
         Statement insert(db,
-            "INSERT INTO budgets(user_id,category_key,category,limit_minor) "
-            "VALUES(?1,?2,?3,?4);");
+                         "INSERT INTO budgets(user_id,category_key,category,limit_minor) "
+                         "VALUES(?1,?2,?3,?4);");
         for (const auto& item : budgets_) {
             insert.integer(1, user_id_);
             insert.text(2, category_key(item.category));
@@ -347,4 +357,4 @@ void FinanceService::save_budgets() const {
     }
 }
 
-}
+}  // namespace finance

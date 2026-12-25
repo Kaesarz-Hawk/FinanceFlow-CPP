@@ -5,14 +5,30 @@
 
 namespace finance::theme {
 
-Fl_Color background() { return fl_rgb_color(30, 33, 40); }
-Fl_Color card() { return fl_rgb_color(45, 48, 58); }
-Fl_Color input() { return fl_rgb_color(60, 63, 75); }
-Fl_Color primary() { return fl_rgb_color(64, 158, 255); }
-Fl_Color success() { return fl_rgb_color(100, 210, 140); }
-Fl_Color danger() { return fl_rgb_color(255, 100, 100); }
-Fl_Color text() { return fl_rgb_color(240, 240, 245); }
-Fl_Color subtext() { return fl_rgb_color(160, 165, 180); }
+Fl_Color background() {
+    return fl_rgb_color(30, 33, 40);
+}
+Fl_Color card() {
+    return fl_rgb_color(45, 48, 58);
+}
+Fl_Color input() {
+    return fl_rgb_color(60, 63, 75);
+}
+Fl_Color primary() {
+    return fl_rgb_color(64, 158, 255);
+}
+Fl_Color success() {
+    return fl_rgb_color(100, 210, 140);
+}
+Fl_Color danger() {
+    return fl_rgb_color(255, 100, 100);
+}
+Fl_Color text() {
+    return fl_rgb_color(240, 240, 245);
+}
+Fl_Color subtext() {
+    return fl_rgb_color(160, 165, 180);
+}
 
 void style_button(Fl_Button* button, Fl_Color color) {
     button->color(color);
@@ -30,4 +46,4 @@ void style_input(Fl_Input* input_widget) {
     input_widget->labelcolor(subtext());
 }
 
-}
+}  // namespace finance::theme

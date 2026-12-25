@@ -17,13 +17,13 @@ struct ImportReport {
 };
 
 class LegacyImporter {
-public:
+   public:
     explicit LegacyImporter(std::filesystem::path database_directory = {});
     ImportReport import_account(const std::filesystem::path& legacy_directory,
-                                const std::string& username,
-                                bool confirm_shared_file = false);
-private:
+                                const std::string& username, bool confirm_shared_file = false);
+
+   private:
     std::filesystem::path database_directory_;
 };
 
-}
+}  // namespace finance

@@ -6,20 +6,18 @@
 namespace finance {
 
 std::string trim(const std::string& value) {
-    auto first = std::find_if_not(value.begin(), value.end(), [](unsigned char ch) {
-        return std::isspace(ch) != 0;
-    });
+    auto first = std::find_if_not(value.begin(), value.end(),
+                                  [](unsigned char ch) { return std::isspace(ch) != 0; });
     auto last = std::find_if_not(value.rbegin(), value.rend(), [](unsigned char ch) {
-        return std::isspace(ch) != 0;
-    }).base();
+                    return std::isspace(ch) != 0;
+                }).base();
     return first < last ? std::string(first, last) : std::string();
 }
 
 std::string category_key(const std::string& value) {
     std::string result = trim(value);
-    std::transform(result.begin(), result.end(), result.begin(), [](unsigned char ch) {
-        return static_cast<char>(std::tolower(ch));
-    });
+    std::transform(result.begin(), result.end(), result.begin(),
+                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
     return result;
 }
 
@@ -35,4 +33,4 @@ std::string escape_browser_text(const std::string& value) {
     return result;
 }
 
-}
+}  // namespace finance

@@ -29,4 +29,4 @@ struct ReportStats {
     std::int64_t savings_minor = 0;
 };
 
-}
+}  // namespace finance
