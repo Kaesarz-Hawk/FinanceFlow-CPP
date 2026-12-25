@@ -26,6 +26,7 @@ BudgetTab::BudgetTab(int x, int y, int w, int h, FinanceService& service,
     theme::style_input(limit_);
     period_ = new Fl_Choice(590, 75, 170, 30, "Month");
     period_->align(FL_ALIGN_TOP_LEFT);
+    period_->labelcolor(theme::subtext());
     auto* set = new Fl_Button(430, 75, 120, 30, "Set Limit");
     theme::style_button(set, theme::primary());
     set->callback(
@@ -86,7 +87,8 @@ void BudgetTab::refresh() {
     }
     int selected_index = 0;
     for (int index = 0; index < period_->size(); ++index) {
-        if (selected == period_->text(index)) {
+        const char* item = period_->text(index);
+        if (item != nullptr && selected == item) {
             selected_index = index;
             break;
         }

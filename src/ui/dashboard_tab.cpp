@@ -52,7 +52,7 @@ DashboardTab::DashboardTab(int x, int y, int w, int h, FinanceService& service)
     insights_->box(FL_NO_BOX);
     insights_->color(theme::card());
     insights_->textcolor(theme::subtext());
-    chart_card->end();
+    insights_->wrap(1);
     insights_card->end();
     end();
 }

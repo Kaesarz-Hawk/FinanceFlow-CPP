@@ -46,7 +46,8 @@ void ReportsTab::refresh() {
     }
     int selected = 0;
     for (int index = 0; index < year_->size(); ++index) {
-        if (selected_year == year_->text(index)) {
+        const char* item = year_->text(index);
+        if (item != nullptr && selected_year == item) {
             selected = index;
             break;
         }
