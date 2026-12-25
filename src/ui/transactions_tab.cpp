@@ -60,9 +60,9 @@ AddTransactionTab::AddTransactionTab(int x, int y, int w, int h, FinanceService&
     theme::style_input(note_);
     theme::style_input(date_);
     date_->value(current_date().c_str());
-    auto* save = new Fl_Button(250, 430, 300, 40, "Save Record");
-    theme::style_button(save, theme::primary());
-    save->callback([](Fl_Widget*, void* data) {
+    save_ = new Fl_Button(250, 430, 300, 40, "Save Record");
+    theme::style_button(save_, theme::primary());
+    save_->callback([](Fl_Widget*, void* data) {
         auto* self = static_cast<AddTransactionTab*>(data);
         try {
             self->service_.add_transaction(read_form(self->type_, self->amount_,
@@ -76,6 +76,10 @@ AddTransactionTab::AddTransactionTab(int x, int y, int w, int h, FinanceService&
         } catch (const std::exception& error) {
             fl_alert("%s", error.what());
         }
+    }, this);
+    amount_->when(FL_WHEN_ENTER_KEY_ALWAYS);
+    amount_->callback([](Fl_Widget*, void* data) {
+        static_cast<AddTransactionTab*>(data)->save_->do_callback();
     }, this);
     card->end();
     end();

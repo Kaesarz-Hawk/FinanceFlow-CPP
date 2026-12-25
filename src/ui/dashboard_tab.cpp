@@ -45,7 +45,7 @@ DashboardTab::DashboardTab(int x, int y, int w, int h, FinanceService& service)
     insights_card->box(FL_RFLAT_BOX);
     insights_card->color(theme::card());
     insights_card->begin();
-    auto* insights_title = new Fl_Box(540, 60, 240, 30, "AI Insights");
+    auto* insights_title = new Fl_Box(540, 60, 240, 30, "Insights");
     insights_title->labelfont(FL_HELVETICA_BOLD);
     insights_title->labelcolor(theme::text());
     insights_ = new Fl_Multiline_Output(550, 90, 220, 210);

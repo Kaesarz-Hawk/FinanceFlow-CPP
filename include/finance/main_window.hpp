@@ -9,11 +9,13 @@
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Hold_Browser.H>
 #include <FL/Fl_Box.H>
+#include <FL/Fl_Button.H>
 #include <FL/Fl_Multiline_Output.H>
 
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 #include <vector>
 
 namespace finance {
@@ -25,6 +27,7 @@ public:
     LoginWindow();
     bool authenticated() const;
     const std::string& username() const;
+    void reset();
 private:
     Fl_Input* username_input_ = nullptr;
     Fl_Input* password_input_ = nullptr;
@@ -61,6 +64,7 @@ private:
     Fl_Input* category_ = nullptr;
     Fl_Input* note_ = nullptr;
     Fl_Input* date_ = nullptr;
+    Fl_Button* save_ = nullptr;
 };
 
 class TransactionHistoryTab : public Fl_Group {
@@ -88,6 +92,7 @@ private:
     Fl_Input* limit_ = nullptr;
     Fl_Choice* period_ = nullptr;
     Fl_Hold_Browser* browser_ = nullptr;
+    std::vector<std::string> displayed_categories_;
 };
 
 class ReportsTab : public Fl_Group {
@@ -104,7 +109,7 @@ private:
 
 class MainWindow : public Fl_Double_Window {
 public:
-    explicit MainWindow(const std::string& username);
+    explicit MainWindow(const std::string& username, std::function<void()> logout);
 private:
     FinanceService service_;
     DashboardTab* dashboard_ = nullptr;
@@ -112,6 +117,7 @@ private:
     BudgetTab* budgets_ = nullptr;
     ReportsTab* reports_ = nullptr;
     void refresh_all();
+    std::function<void()> logout_;
 };
 
 }

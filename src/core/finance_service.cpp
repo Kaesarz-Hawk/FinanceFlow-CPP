@@ -221,6 +221,19 @@ void FinanceService::set_budget(const std::string& category, std::int64_t limit_
     save_budgets();
 }
 
+bool FinanceService::delete_budget(const std::string& category) {
+    const std::string key = category_key(category);
+    const auto end = std::remove_if(budgets_.begin(), budgets_.end(), [&](const Budget& item) {
+        return category_key(item.category) == key;
+    });
+    if (end == budgets_.end()) {
+        return false;
+    }
+    budgets_.erase(end, budgets_.end());
+    save_budgets();
+    return true;
+}
+
 std::vector<Budget> FinanceService::budget_status(const std::string& requested_month) const {
     const std::string month = requested_month.empty() ? current_month() : requested_month;
     std::map<std::string, std::int64_t> spent;

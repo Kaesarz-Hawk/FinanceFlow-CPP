@@ -81,6 +81,8 @@ TEST_CASE("transaction validation, budget month and category matching") {
         CHECK(budgets[0].spent_minor == 8000);
         CHECK_THROWS(service.add_transaction(finance::Transaction{
             "", finance::TransactionType::expense, -1, "Food", "", "2024-02-30"}));
+        CHECK(service.delete_budget("FOOD"));
+        CHECK(service.budget_status().empty());
     }
     std::filesystem::remove_all(directory);
 }

@@ -36,6 +36,10 @@ LoginWindow::LoginWindow() : Fl_Double_Window(400, 470, "FinanceFlow Login") {
     theme::style_input(password_input_);
     password_input_->align(FL_ALIGN_TOP_LEFT);
     password_input_->type(FL_SECRET_INPUT);
+    password_input_->when(FL_WHEN_ENTER_KEY_ALWAYS);
+    password_input_->callback([](Fl_Widget*, void* data) {
+        static_cast<LoginWindow*>(data)->login();
+    }, this);
     confirmation_input_ = new Fl_Input(70, 270, 260, 35, "Confirm password (register)");
     theme::style_input(confirmation_input_);
     confirmation_input_->align(FL_ALIGN_TOP_LEFT);
@@ -94,6 +98,13 @@ void LoginWindow::import_legacy() {
 
 bool LoginWindow::authenticated() const { return authenticated_; }
 const std::string& LoginWindow::username() const { return username_; }
+void LoginWindow::reset() {
+    authenticated_ = false;
+    username_.clear();
+    username_input_->value("");
+    password_input_->value("");
+    confirmation_input_->value("");
+}
 
 void LoginWindow::login() {
     try {

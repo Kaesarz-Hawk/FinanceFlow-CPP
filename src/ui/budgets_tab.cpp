@@ -50,6 +50,21 @@ BudgetTab::BudgetTab(int x, int y, int w, int h, FinanceService& service,
     browser_->color(theme::card());
     browser_->textcolor(theme::text());
     browser_->textfont(FL_COURIER);
+    auto* remove = new Fl_Button(20, 540, 140, 30, "Delete Budget");
+    theme::style_button(remove, theme::danger());
+    remove->callback([](Fl_Widget*, void* data) {
+        auto* self = static_cast<BudgetTab*>(data);
+        const int row = self->browser_->value() - 1;
+        if (row < 0 || static_cast<std::size_t>(row) >= self->displayed_categories_.size()) {
+            return;
+        }
+        if (fl_choice("Delete this budget?", "No", "Yes", nullptr) == 1) {
+            self->service_.delete_budget(
+                self->displayed_categories_[static_cast<std::size_t>(row)]);
+            self->refresh();
+            self->changed_();
+        }
+    }, this);
     end();
     refresh();
 }
@@ -75,6 +90,7 @@ void BudgetTab::refresh() {
         period_->value(selected_index);
     }
     browser_->clear();
+    displayed_categories_.clear();
     const std::string month = period_->text() == nullptr ? current_month() : period_->text();
     for (const auto& budget : service_.budget_status(month)) {
         const std::string line = budget.category + " | Limit: $" +
@@ -82,6 +98,7 @@ void BudgetTab::refresh() {
             format_money(budget.spent_minor) + " | Left: $" +
             format_money(budget.limit_minor - budget.spent_minor);
         browser_->add(escape_browser_text(line).c_str());
+        displayed_categories_.push_back(budget.category);
     }
 }
 
