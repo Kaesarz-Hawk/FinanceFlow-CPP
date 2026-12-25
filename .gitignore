@@ -1,16 +1,30 @@
 # Local account credentials and financial records
+users.txt
 **/users.txt
-**/finance_db_*.txt
-**/budget_db_*.txt
-**/finance_export_*.csv
+finance_db_*
+budget_db_*
+finance_export_*
+*.db
+*.db-*
 data/
 
-# Compiled application artifacts
+# Build output and compiled artifacts
 build/
-**/*.exe
-**/finance_app
+build-*/
+cmake-build-*/
+out/
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
 *.o
 *.obj
+*.pdb
+*.ilk
+*.class
+*.pyc
 
 # Local shortcuts and editor/OS files
 *.lnk
@@ -21,3 +35,8 @@ build/
 Thumbs.db
 .vscode/
 .idea/
+.vs/
+*.user
+*.suo
+*.swp
+*.swo
