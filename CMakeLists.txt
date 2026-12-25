@@ -1,22 +1,32 @@
 cmake_minimum_required(VERSION 3.16)
 project(FinanceFlow VERSION 1.0.0 LANGUAGES CXX)
 
-set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(FLTK REQUIRED)
+find_package(SQLite3 REQUIRED)
+find_path(SODIUM_INCLUDE_DIR sodium.h)
+find_library(SODIUM_LIBRARY sodium)
+if(NOT SODIUM_INCLUDE_DIR OR NOT SODIUM_LIBRARY)
+    message(FATAL_ERROR "libsodium headers and library are required")
+endif()
 
 add_library(finance_core
     src/core/dates.cpp
     src/core/finance_service.cpp
     src/core/money.cpp
     src/core/validation.cpp
+    src/data/database.cpp
+    src/data/legacy_importer.cpp
     src/data/paths.cpp
     src/data/user_repository.cpp
 )
-target_include_directories(finance_core PUBLIC include)
+target_include_directories(finance_core PUBLIC include ${SQLite3_INCLUDE_DIRS})
+target_include_directories(finance_core PRIVATE ${SODIUM_INCLUDE_DIR})
+target_link_libraries(finance_core PUBLIC ${SQLite3_LIBRARIES} ${SODIUM_LIBRARY})
 
 add_executable(finance_app
     src/main.cpp

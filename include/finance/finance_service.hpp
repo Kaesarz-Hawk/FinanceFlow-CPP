@@ -1,6 +1,7 @@
 #pragma once
 
 #include "finance/models.hpp"
+#include "finance/database.hpp"
 
 #include <filesystem>
 #include <string>
@@ -27,8 +28,8 @@ public:
     void export_csv(const std::filesystem::path& path) const;
 
 private:
-    std::filesystem::path transactions_path_;
-    std::filesystem::path budgets_path_;
+    Database database_;
+    std::int64_t user_id_ = 0;
     std::vector<Transaction> transactions_;
     std::vector<Budget> budgets_;
     void load();

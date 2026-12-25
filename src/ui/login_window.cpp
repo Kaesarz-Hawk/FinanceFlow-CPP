@@ -1,9 +1,11 @@
 #include "finance/main_window.hpp"
 #include "finance/theme.hpp"
 #include "finance/paths.hpp"
+#include "finance/legacy_importer.hpp"
 
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Box.H>
+#include <FL/Fl_File_Chooser.H>
 #include <FL/fl_ask.H>
 
 #include <filesystem>
@@ -12,18 +14,18 @@ namespace finance {
 namespace {
 
 std::filesystem::path user_file() {
-    return user_data_directory() / "users.txt";
+    return user_data_directory();
 }
 
 }
 
-LoginWindow::LoginWindow() : Fl_Double_Window(400, 350, "FinanceFlow Login") {
+LoginWindow::LoginWindow() : Fl_Double_Window(400, 470, "FinanceFlow Login") {
     color(theme::background());
     auto* heading = new Fl_Box(0, 30, 400, 50, "Welcome Back");
     heading->labelfont(FL_HELVETICA_BOLD);
     heading->labelsize(24);
     heading->labelcolor(theme::text());
-    auto* card = new Fl_Group(40, 100, 320, 220);
+    auto* card = new Fl_Group(40, 100, 320, 330);
     card->box(FL_RFLAT_BOX);
     card->color(theme::card());
     card->begin();
@@ -34,45 +36,103 @@ LoginWindow::LoginWindow() : Fl_Double_Window(400, 350, "FinanceFlow Login") {
     theme::style_input(password_input_);
     password_input_->align(FL_ALIGN_TOP_LEFT);
     password_input_->type(FL_SECRET_INPUT);
-    auto* login_button = new Fl_Button(70, 270, 120, 35, "Login");
+    confirmation_input_ = new Fl_Input(70, 270, 260, 35, "Confirm password (register)");
+    theme::style_input(confirmation_input_);
+    confirmation_input_->align(FL_ALIGN_TOP_LEFT);
+    confirmation_input_->type(FL_SECRET_INPUT);
+    auto* login_button = new Fl_Button(70, 330, 120, 35, "Login");
     theme::style_button(login_button, theme::primary());
     login_button->callback([](Fl_Widget*, void* data) {
         static_cast<LoginWindow*>(data)->login();
     }, this);
-    auto* register_button = new Fl_Button(210, 270, 120, 35, "Register");
+    auto* register_button = new Fl_Button(210, 330, 120, 35, "Register");
     theme::style_button(register_button, theme::success());
     register_button->callback([](Fl_Widget*, void* data) {
         static_cast<LoginWindow*>(data)->register_user();
     }, this);
+    auto* import_button = new Fl_Button(70, 380, 260, 35, "Import Legacy Data");
+    theme::style_button(import_button, theme::subtext());
+    import_button->callback([](Fl_Widget*, void* data) {
+        static_cast<LoginWindow*>(data)->import_legacy();
+    }, this);
     card->end();
     end();
+}
+
+void LoginWindow::import_legacy() {
+    if (username_input_->value()[0] == '\0') {
+        fl_alert("%s", "Enter the legacy account name before importing.");
+        return;
+    }
+    const char* directory = fl_dir_chooser("Choose the folder containing legacy text files",
+                                           nullptr, 0);
+    if (directory == nullptr) {
+        return;
+    }
+    try {
+        LegacyImporter importer;
+        auto report = importer.import_account(directory, username_input_->value());
+        if (report.shared_file &&
+            fl_choice("%s", "Cancel", "Import for this account", nullptr,
+                      "These usernames share a legacy data filename. Import the shared records "
+                      "for the currently entered account?") == 1) {
+            report = importer.import_account(directory, username_input_->value(), true);
+        }
+        std::string message = report.imported
+            ? "Import completed. Transactions: " + std::to_string(report.transactions_imported) +
+                  ", budgets: " + std::to_string(report.budgets_imported) +
+                  ", skipped lines: " + std::to_string(report.malformed_lines)
+            : "Import was not completed.";
+        for (const auto& warning : report.warnings) {
+            message += "\n" + warning;
+        }
+        fl_message("%s", message.c_str());
+    } catch (const std::exception& error) {
+        fl_alert("%s", error.what());
+    }
 }
 
 bool LoginWindow::authenticated() const { return authenticated_; }
 const std::string& LoginWindow::username() const { return username_; }
 
 void LoginWindow::login() {
-    UserRepository repository(user_file());
-    if (!repository.authenticate(username_input_->value(), password_input_->value())) {
-        fl_alert("%s", "Invalid username or password.");
-        return;
+    try {
+        UserRepository repository(user_file());
+        if (!repository.authenticate(username_input_->value(), password_input_->value())) {
+            fl_alert("%s", "Invalid username or password.");
+            return;
+        }
+        username_ = username_input_->value();
+        authenticated_ = true;
+        hide();
+    } catch (const std::exception& error) {
+        fl_alert("%s", error.what());
     }
-    username_ = username_input_->value();
-    authenticated_ = true;
-    hide();
 }
 
 void LoginWindow::register_user() {
     const std::string username = username_input_->value();
     const std::string password = password_input_->value();
-    if (username.empty() || password.empty()) {
-        fl_alert("%s", "Username and password cannot be empty.");
+    if (username.empty()) {
+        fl_alert("%s", "Username cannot be empty.");
         return;
     }
-    if (!UserRepository(user_file()).register_user(username, password)) {
-        fl_alert("%s", "Could not register this account. The username may already exist.");
-    } else {
-        fl_message("%s", "Registered. Please log in.");
+    if (password.size() < 8) {
+        fl_alert("%s", "New passwords must contain at least 8 characters.");
+        return;
+    }
+    if (password != confirmation_input_->value()) {
+        fl_alert("%s", "Password confirmation does not match.");
+        return;
+    }
+    try {
+        if (!UserRepository(user_file()).register_user(username, password)) {
+            fl_alert("%s", "That username already exists.");
+        } else {
+            fl_message("%s", "Registered. Please log in.");
+        }
+    } catch (const std::exception& error) {
+        fl_alert("%s", error.what());
     }
 }
 

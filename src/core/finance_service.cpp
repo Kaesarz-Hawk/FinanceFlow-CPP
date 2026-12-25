@@ -2,106 +2,61 @@
 
 #include "finance/dates.hpp"
 #include "finance/money.hpp"
-#include "finance/paths.hpp"
 #include "finance/validation.hpp"
+
+#include <sqlite3.h>
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <fstream>
 #include <functional>
-#include <iostream>
 #include <map>
-#include <sstream>
 #include <stdexcept>
-
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 namespace finance {
 namespace {
 
-std::string file_key(const std::string& username) {
-    static constexpr char digits[] = "0123456789abcdef";
-    std::string result;
-    for (const unsigned char ch : username) {
-        result.push_back(digits[ch >> 4]);
-        result.push_back(digits[ch & 0x0f]);
+class Statement {
+public:
+    Statement(sqlite3* db, const char* sql) : db_(db) {
+        if (sqlite3_prepare_v2(db, sql, -1, &statement_, nullptr) != SQLITE_OK) {
+            throw std::runtime_error(sqlite3_errmsg(db));
+        }
     }
-    return result.empty() ? "00" : result;
+    ~Statement() { sqlite3_finalize(statement_); }
+    sqlite3_stmt* get() const { return statement_; }
+    void text(int index, const std::string& value) {
+        if (sqlite3_bind_text(statement_, index, value.c_str(), -1, SQLITE_TRANSIENT) != SQLITE_OK) {
+            throw std::runtime_error(sqlite3_errmsg(db_));
+        }
+    }
+    void integer(int index, std::int64_t value) {
+        if (sqlite3_bind_int64(statement_, index, value) != SQLITE_OK) {
+            throw std::runtime_error(sqlite3_errmsg(db_));
+        }
+    }
+    void run() {
+        if (sqlite3_step(statement_) != SQLITE_DONE) {
+            throw std::runtime_error(sqlite3_errmsg(db_));
+        }
+        sqlite3_reset(statement_);
+        sqlite3_clear_bindings(statement_);
+    }
+private:
+    sqlite3* db_;
+    sqlite3_stmt* statement_ = nullptr;
+};
+
+void check(sqlite3* db, int result) {
+    if (result != SQLITE_OK) {
+        throw std::runtime_error(sqlite3_errmsg(db));
+    }
 }
 
-std::string encode(const std::string& value) {
-    std::string result;
-    for (char ch : value) {
-        switch (ch) {
-        case '\\': result += "\\\\"; break;
-        case '|': result += "\\p"; break;
-        case '\n': result += "\\n"; break;
-        case '\r': result += "\\r"; break;
-        default: result.push_back(ch); break;
-        }
-    }
-    return result;
-}
-
-std::vector<std::string> split_escaped(const std::string& line) {
-    std::vector<std::string> fields(1);
-    bool escaped = false;
-    for (char ch : line) {
-        if (escaped) {
-            switch (ch) {
-            case '\\': fields.back().push_back('\\'); break;
-            case 'p': fields.back().push_back('|'); break;
-            case 'n': fields.back().push_back('\n'); break;
-            case 'r': fields.back().push_back('\r'); break;
-            default: fields.back().push_back(ch); break;
-            }
-            escaped = false;
-        } else if (ch == '\\') {
-            escaped = true;
-        } else if (ch == '|') {
-            fields.emplace_back();
-        } else {
-            fields.back().push_back(ch);
-        }
-    }
-    if (escaped) {
-        fields.back().push_back('\\');
-    }
-    return fields;
-}
-
-void atomic_write(const std::filesystem::path& path,
-                  const std::function<void(std::ostream&)>& write) {
-    static std::atomic<unsigned long> sequence{0};
-    const auto temporary = path.string() + ".tmp." + std::to_string(++sequence);
-    {
-        std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
-        if (!output) {
-            throw std::runtime_error("Could not open temporary data file for writing.");
-        }
-        write(output);
-        output.flush();
-        if (!output) {
-            throw std::runtime_error("Could not write finance data.");
-        }
-    }
-#ifdef _WIN32
-    if (!MoveFileExW(std::filesystem::path(temporary).c_str(), path.c_str(),
-                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        std::filesystem::remove(temporary);
-        throw std::runtime_error("Could not atomically replace finance data.");
-    }
-#else
-    std::error_code error;
-    std::filesystem::rename(temporary, path, error);
-    if (error) {
-        std::filesystem::remove(temporary);
-        throw std::runtime_error("Could not atomically replace finance data: " + error.message());
-    }
-#endif
+std::string column_text(sqlite3_stmt* statement, int column) {
+    const auto* value = sqlite3_column_text(statement, column);
+    return value == nullptr ? std::string() : reinterpret_cast<const char*>(value);
 }
 
 std::string csv_cell(std::string value) {
@@ -109,17 +64,17 @@ std::string csv_cell(std::string value) {
                            value.front() == '-' || value.front() == '@')) {
         value.insert(value.begin(), '\'');
     }
-    if (value.find_first_of(",\"\r\n") != std::string::npos) {
-        std::string escaped;
-        for (char ch : value) {
-            if (ch == '"') {
-                escaped.push_back('"');
-            }
-            escaped.push_back(ch);
-        }
-        return '"' + escaped + '"';
+    if (value.find_first_of(",\"\r\n") == std::string::npos) {
+        return value;
     }
-    return value;
+    std::string escaped;
+    for (char ch : value) {
+        if (ch == '"') {
+            escaped.push_back('"');
+        }
+        escaped.push_back(ch);
+    }
+    return '"' + escaped + '"';
 }
 
 void validate_transaction(Transaction& transaction) {
@@ -138,8 +93,8 @@ void validate_transaction(Transaction& transaction) {
 
 std::string make_id() {
     static std::atomic<unsigned long> counter{0};
-    const auto ticks = std::chrono::steady_clock::now().time_since_epoch().count();
-    return std::to_string(ticks) + "-" + std::to_string(++counter);
+    return std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "-" +
+           std::to_string(++counter);
 }
 
 }
@@ -158,56 +113,39 @@ TransactionType parse_transaction_type(const std::string& type) {
     throw std::invalid_argument("Unknown transaction type.");
 }
 
-FinanceService::FinanceService(std::string username, std::filesystem::path directory) {
-    if (directory.empty()) {
-        directory = user_data_directory();
+FinanceService::FinanceService(std::string username, std::filesystem::path directory)
+    : database_(std::move(directory)) {
+    Statement user(database_.handle(), "SELECT id FROM users WHERE username=?1;");
+    user.text(1, username);
+    if (sqlite3_step(user.get()) != SQLITE_ROW) {
+        throw std::runtime_error("Account was not found in the finance database.");
     }
-    std::filesystem::create_directories(directory);
-    const std::string key = file_key(username);
-    transactions_path_ = directory / ("finance_db_" + key + ".txt");
-    budgets_path_ = directory / ("budget_db_" + key + ".txt");
+    user_id_ = sqlite3_column_int64(user.get(), 0);
     load();
 }
 
 void FinanceService::load() {
-    std::ifstream tx_file(transactions_path_);
-    std::string line;
-    while (std::getline(tx_file, line)) {
-        const auto fields = split_escaped(line);
-        if (fields.size() != 6) {
-            std::cerr << "Skipping malformed transaction record during load.\n";
-            continue;
-        }
-        try {
-            Transaction tx;
-            tx.id = fields[0];
-            tx.type = parse_transaction_type(fields[1]);
-            tx.amount_minor = parse_money(fields[2]);
-            tx.category = fields[3];
-            tx.note = fields[4];
-            tx.date = fields[5];
-            if (tx.amount_minor > 0 && is_valid_date(tx.date) && !trim(tx.category).empty()) {
-                transactions_.push_back(std::move(tx));
-            }
-        } catch (const std::exception&) {
-            std::cerr << "Skipping malformed transaction record during load.\n";
-        }
+    transactions_.clear();
+    Statement tx(database_.handle(),
+        "SELECT id,type,amount_minor,category,note,date FROM transactions WHERE user_id=?1;");
+    tx.integer(1, user_id_);
+    while (sqlite3_step(tx.get()) == SQLITE_ROW) {
+        Transaction item;
+        item.id = column_text(tx.get(), 0);
+        item.type = parse_transaction_type(column_text(tx.get(), 1));
+        item.amount_minor = sqlite3_column_int64(tx.get(), 2);
+        item.category = column_text(tx.get(), 3);
+        item.note = column_text(tx.get(), 4);
+        item.date = column_text(tx.get(), 5);
+        transactions_.push_back(std::move(item));
     }
-    std::ifstream budget_file(budgets_path_);
-    while (std::getline(budget_file, line)) {
-        const auto fields = split_escaped(line);
-        if (fields.size() != 2) {
-            std::cerr << "Skipping malformed budget record during load.\n";
-            continue;
-        }
-        try {
-            const auto amount = parse_money(fields[1]);
-            if (amount > 0 && !trim(fields[0]).empty()) {
-                budgets_.push_back({trim(fields[0]), amount, 0});
-            }
-        } catch (const std::exception&) {
-            std::cerr << "Skipping malformed budget record during load.\n";
-        }
+    budgets_.clear();
+    Statement budget(database_.handle(),
+        "SELECT category,limit_minor FROM budgets WHERE user_id=?1;");
+    budget.integer(1, user_id_);
+    while (sqlite3_step(budget.get()) == SQLITE_ROW) {
+        budgets_.push_back({column_text(budget.get(), 0),
+                            sqlite3_column_int64(budget.get(), 1), 0});
     }
 }
 
@@ -221,15 +159,15 @@ void FinanceService::add_transaction(Transaction transaction) {
 }
 
 bool FinanceService::edit_transaction(const std::string& id, const Transaction& value) {
-    Transaction transaction = value;
-    validate_transaction(transaction);
     const auto found = std::find_if(transactions_.begin(), transactions_.end(),
                                     [&](const Transaction& current) { return current.id == id; });
     if (found == transactions_.end()) {
         return false;
     }
-    transaction.id = id;
-    *found = std::move(transaction);
+    Transaction replacement = value;
+    validate_transaction(replacement);
+    replacement.id = id;
+    *found = std::move(replacement);
     save_transactions();
     return true;
 }
@@ -346,21 +284,54 @@ void FinanceService::export_csv(const std::filesystem::path& path) const {
 }
 
 void FinanceService::save_transactions() const {
-    atomic_write(transactions_path_, [&](std::ostream& file) {
+    sqlite3* db = database_.handle();
+    check(db, sqlite3_exec(db, "BEGIN IMMEDIATE;", nullptr, nullptr, nullptr));
+    try {
+        Statement remove(db, "DELETE FROM transactions WHERE user_id=?1;");
+        remove.integer(1, user_id_);
+        remove.run();
+        Statement insert(db,
+            "INSERT INTO transactions(id,user_id,type,amount_minor,category,note,date) "
+            "VALUES(?1,?2,?3,?4,?5,?6,?7);");
         for (const auto& tx : transactions_) {
-            file << encode(tx.id) << '|' << transaction_type_name(tx.type) << '|'
-                 << format_money(tx.amount_minor) << '|' << encode(tx.category) << '|'
-                 << encode(tx.note) << '|' << tx.date << '\n';
+            insert.text(1, tx.id);
+            insert.integer(2, user_id_);
+            insert.text(3, transaction_type_name(tx.type));
+            insert.integer(4, tx.amount_minor);
+            insert.text(5, tx.category);
+            insert.text(6, tx.note);
+            insert.text(7, tx.date);
+            insert.run();
         }
-    });
+        check(db, sqlite3_exec(db, "COMMIT;", nullptr, nullptr, nullptr));
+    } catch (...) {
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        throw;
+    }
 }
 
 void FinanceService::save_budgets() const {
-    atomic_write(budgets_path_, [&](std::ostream& file) {
+    sqlite3* db = database_.handle();
+    check(db, sqlite3_exec(db, "BEGIN IMMEDIATE;", nullptr, nullptr, nullptr));
+    try {
+        Statement remove(db, "DELETE FROM budgets WHERE user_id=?1;");
+        remove.integer(1, user_id_);
+        remove.run();
+        Statement insert(db,
+            "INSERT INTO budgets(user_id,category_key,category,limit_minor) "
+            "VALUES(?1,?2,?3,?4);");
         for (const auto& item : budgets_) {
-            file << encode(item.category) << '|' << format_money(item.limit_minor) << '\n';
+            insert.integer(1, user_id_);
+            insert.text(2, category_key(item.category));
+            insert.text(3, item.category);
+            insert.integer(4, item.limit_minor);
+            insert.run();
         }
-    });
+        check(db, sqlite3_exec(db, "COMMIT;", nullptr, nullptr, nullptr));
+    } catch (...) {
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        throw;
+    }
 }
 
 }

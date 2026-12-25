@@ -1,5 +1,7 @@
 #pragma once
 
+#include "finance/database.hpp"
+
 #include <filesystem>
 #include <string>
 
@@ -10,9 +12,10 @@ public:
     explicit UserRepository(std::filesystem::path path);
     bool authenticate(const std::string& username, const std::string& password) const;
     bool register_user(const std::string& username, const std::string& password);
+    bool import_legacy_user(const std::string& username, const std::string& password);
 
 private:
-    std::filesystem::path path_;
+    Database database_;
 };
 
 }

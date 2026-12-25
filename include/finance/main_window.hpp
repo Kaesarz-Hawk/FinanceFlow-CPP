@@ -28,10 +28,12 @@ public:
 private:
     Fl_Input* username_input_ = nullptr;
     Fl_Input* password_input_ = nullptr;
+    Fl_Input* confirmation_input_ = nullptr;
     std::string username_;
     bool authenticated_ = false;
     void login();
     void register_user();
+    void import_legacy();
 };
 
 class DashboardTab : public Fl_Group {
