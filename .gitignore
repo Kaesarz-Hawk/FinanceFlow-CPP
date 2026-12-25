@@ -6,6 +6,13 @@ budget_db_*
 finance_export_*
 *.db
 *.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*-wal
+*-shm
+*.tmp.*
 data/
 
 # Build output and compiled artifacts

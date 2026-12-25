@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="520" viewBox="0 0 1120 520" role="img" aria-labelledby="title description">
+  <title id="title">FinanceFlow dashboard concept</title>
+  <desc id="description">Illustrative dark desktop finance dashboard with balance cards, a cash-flow donut chart, and a rule-based insight panel. This is not a screenshot of the running application.</desc>
+  <defs>
+    <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16243a"/>
+      <stop offset="1" stop-color="#111b2b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#43d9b3"/>
+      <stop offset="1" stop-color="#4aa4ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1120" height="520" rx="22" fill="#0e1726"/>
+  <rect x="1" y="1" width="1118" height="518" rx="21" fill="none" stroke="#34465d"/>
+  <rect x="0" y="0" width="1120" height="54" rx="22" fill="#18263a"/>
+  <path d="M0 34v20h1120V34" fill="#18263a"/>
+  <circle cx="27" cy="27" r="5" fill="#fa777e"/>
+  <circle cx="46" cy="27" r="5" fill="#f5c46c"/>
+  <circle cx="65" cy="27" r="5" fill="#53d7b4"/>
+  <g font-family="Inter,Segoe UI,Arial,sans-serif">
+    <text x="91" y="32" fill="#eaf1fa" font-size="14" font-weight="700">FinanceFlow</text>
+    <text x="292" y="32" fill="#a8bbd1" font-size="12">Dashboard</text>
+    <text x="392" y="32" fill="#8197b1" font-size="12">New Transaction</text>
+    <text x="524" y="32" fill="#8197b1" font-size="12">Transactions</text>
+    <text x="633" y="32" fill="#8197b1" font-size="12">Budgeting</text>
+    <text x="723" y="32" fill="#8197b1" font-size="12">Monthly Reports</text>
+    <rect x="1004" y="13" width="91" height="28" rx="8" fill="#2a3d54"/>
+    <text x="1049" y="31" fill="#dce8f6" font-size="11" text-anchor="middle">Logout</text>
+
+    <text x="34" y="91" fill="#f2f6fc" font-size="20" font-weight="700">Good morning</text>
+    <text x="34" y="113" fill="#98acc3" font-size="12">A simple view of your finances.</text>
+
+    <rect x="34" y="136" width="250" height="135" rx="14" fill="#1b2a40" stroke="#31475f"/>
+    <text x="54" y="165" fill="#9fb2c8" font-size="11" font-weight="650">TOTAL INCOME</text>
+    <text x="54" y="205" fill="#5ce0bc" font-size="29" font-weight="700">$5,240.00</text>
+    <path d="M54 238h174" stroke="#31475f"/>
+    <text x="54" y="256" fill="#91a8c1" font-size="10">All recorded income</text>
+
+    <rect x="304" y="136" width="250" height="135" rx="14" fill="#1b2a40" stroke="#31475f"/>
+    <text x="324" y="165" fill="#9fb2c8" font-size="11" font-weight="650">TOTAL EXPENSE</text>
+    <text x="324" y="205" fill="#ff8e95" font-size="29" font-weight="700">$959.50</text>
+    <path d="M324 238h174" stroke="#31475f"/>
+    <text x="324" y="256" fill="#91a8c1" font-size="10">All recorded expenses</text>
+
+    <rect x="574" y="136" width="250" height="135" rx="14" fill="#1b2a40" stroke="#31475f"/>
+    <text x="594" y="165" fill="#9fb2c8" font-size="11" font-weight="650">CURRENT BALANCE</text>
+    <text x="594" y="205" fill="#7eb8ff" font-size="29" font-weight="700">$4,280.50</text>
+    <path d="M594 238h174" stroke="#31475f"/>
+    <text x="594" y="256" fill="#91a8c1" font-size="10">Income minus expenses</text>
+
+    <rect x="844" y="136" width="242" height="325" rx="14" fill="#1b2a40" stroke="#31475f"/>
+    <text x="866" y="167" fill="#eaf1fa" font-size="13" font-weight="700">Insights</text>
+    <text x="866" y="193" fill="#a7bad0" font-size="11">Rule-based reminders</text>
+    <circle cx="873" cy="226" r="4" fill="#5ce0bc"/>
+    <text x="887" y="230" fill="#d3dfec" font-size="11">Savings are positive</text>
+    <circle cx="873" cy="257" r="4" fill="#f5c46c"/>
+    <text x="887" y="261" fill="#d3dfec" font-size="11">Review category budgets</text>
+    <path d="M866 283h197" stroke="#31475f"/>
+    <text x="866" y="311" fill="#91a8c1" font-size="10">Insights use simple rules;</text>
+    <text x="866" y="329" fill="#91a8c1" font-size="10">they are not AI or advice.</text>
+    <rect x="866" y="367" width="197" height="63" rx="10" fill="#22364c"/>
+    <text x="881" y="391" fill="#9fb2c8" font-size="10">THIS MONTH'S BUDGETS</text>
+    <text x="881" y="414" fill="#59dfbb" font-size="15" font-weight="700">On track</text>
+
+    <rect x="34" y="291" width="520" height="170" rx="14" fill="#1b2a40" stroke="#31475f"/>
+    <text x="56" y="321" fill="#eaf1fa" font-size="13" font-weight="700">Cash flow</text>
+    <circle cx="179" cy="384" r="48" fill="none" stroke="#ff8790" stroke-width="23"/>
+    <circle cx="179" cy="384" r="48" fill="none" stroke="#55dfba" stroke-width="23" stroke-dasharray="190 112" transform="rotate(-90 179 384)"/>
+    <circle cx="179" cy="384" r="31" fill="#1b2a40"/>
+    <text x="179" y="389" fill="#eaf1fa" font-size="10" text-anchor="middle">in / out</text>
+    <circle cx="285" cy="365" r="5" fill="#55dfba"/>
+    <text x="299" y="369" fill="#cad7e5" font-size="11">Income</text>
+    <circle cx="285" cy="395" r="5" fill="#ff8790"/>
+    <text x="299" y="399" fill="#cad7e5" font-size="11">Expenses</text>
+    <text x="56" y="442" fill="#7f95af" font-size="10">Concept UI with sample values · not an application screenshot</text>
+
+    <rect x="574" y="291" width="250" height="170" rx="14" fill="#1b2a40" stroke="#31475f"/>
+    <text x="596" y="321" fill="#eaf1fa" font-size="13" font-weight="700">At a glance</text>
+    <path d="M597 420h204" stroke="#344a61"/>
+    <path d="M600 404l34-20 32 10 31-38 32 16 33-24 34 14" fill="none" stroke="url(#accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M600 362h200M600 383h200" stroke="#2d4158" stroke-dasharray="3 7"/>
+    <text x="596" y="444" fill="#8197b1" font-size="10">Monthly report and transaction data</text>
+  </g>
+</svg>
